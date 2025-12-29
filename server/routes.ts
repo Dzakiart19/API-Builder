@@ -63,13 +63,13 @@ export async function registerRoutes(
           res.setHeader('Content-Type', 'video/mp4');
           const stream = ytDlp.execStream([
             url,
-            "-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4] / b",
+            "-f", "bestvideo[ext=mp4][height<=1080]+bestaudio[ext=m4a]/best[ext=mp4]/best",
             "--no-check-certificates",
-            "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "--user-agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
             "--referer", "https://www.youtube.com/",
             "--force-ipv4",
             "--no-playlist",
-            "--extractor-args", "youtube:player_client=android,web"
+            "--extractor-args", "youtube:player_client=web"
           ]);
           stream.on('error', (err: any) => {
             console.error('yt-dlp video error:', err);
@@ -82,16 +82,16 @@ export async function registerRoutes(
         res.setHeader('Content-Type', 'audio/mpeg');
         const stream = ytDlp.execStream([
           url,
-          "-f", "ba",
+          "-f", "bestaudio/best",
           "--extract-audio",
           "--audio-format", "mp3",
           "--audio-quality", "0",
           "--no-check-certificates",
-          "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "--user-agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
           "--referer", "https://www.youtube.com/",
           "--force-ipv4",
           "--no-playlist",
-          "--extractor-args", "youtube:player_client=android,web",
+          "--extractor-args", "youtube:player_client=web",
           "-o", "-"
         ]);
         stream.on('error', (err: any) => {
