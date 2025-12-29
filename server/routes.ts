@@ -176,8 +176,10 @@ export async function registerRoutes(
       let url = rawUrl;
       try {
         const urlObj = new URL(rawUrl);
+        // Handle TikTok short URLs by adding the full hostname
         if (urlObj.hostname === 'vt.tiktok.com' || urlObj.hostname === 'www.vt.tiktok.com') {
-          url = rawUrl;
+          // Short TikTok URLs need the www prefix and the path should follow
+          url = `https://www.tiktok.com${urlObj.pathname}`;
         } else if (urlObj.hostname.includes('tiktok.com')) {
           url = rawUrl;
         }

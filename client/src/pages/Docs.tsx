@@ -44,7 +44,16 @@ export default function Docs() {
     setError("");
     const startTime = performance.now();
     try {
-      const endpoint = platform === "youtube" ? "/api/youtube/info" : "/api/tiktok/info";
+      // Auto-detect platform from URL if not explicitly set
+      let detectedPlatform = platform;
+      const urlLower = testUrl.toLowerCase();
+      if (urlLower.includes('tiktok.com') || urlLower.includes('vt.tiktok.com')) {
+        detectedPlatform = 'tiktok';
+      } else if (urlLower.includes('youtube.com') || urlLower.includes('youtu.be')) {
+        detectedPlatform = 'youtube';
+      }
+      
+      const endpoint = detectedPlatform === "youtube" ? "/api/youtube/info" : "/api/tiktok/info";
       const response = await fetch(`${endpoint}?url=${encodeURIComponent(testUrl)}`);
       const endTime = performance.now();
       if (!response.ok) throw new Error("Failed to fetch");
@@ -69,8 +78,17 @@ export default function Docs() {
     setDownloadingType(type);
     setDownloadStatus({ status: "ok", type });
     try {
+      // Auto-detect platform from URL
+      let detectedPlatform = platform;
+      const urlLower = testUrl.toLowerCase();
+      if (urlLower.includes('tiktok.com') || urlLower.includes('vt.tiktok.com')) {
+        detectedPlatform = 'tiktok';
+      } else if (urlLower.includes('youtube.com') || urlLower.includes('youtu.be')) {
+        detectedPlatform = 'youtube';
+      }
+      
       // Use direct window.open or a hidden anchor with direct URL to avoid blob issues and potential URL parsing errors in frontend
-      const endpoint = platform === "youtube" ? "/api/youtube/info" : "/api/tiktok/info";
+      const endpoint = detectedPlatform === "youtube" ? "/api/youtube/info" : "/api/tiktok/info";
       const downloadUrl = `${endpoint}?url=${encodeURIComponent(testUrl)}&type=${type}`;
       window.location.href = downloadUrl;
       
