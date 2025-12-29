@@ -70,14 +70,16 @@ export async function registerRoutes(
       if (type === 'video') {
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
         res.setHeader('Content-Type', 'video/mp4');
-        const stream = await play.stream(url, { quality: 1 });
+        const stream = await play.stream(url); 
+        if (!stream || !stream.stream) throw new Error("Failed to create video stream");
         return stream.stream.pipe(res);
       }
       
       if (type === 'audio') {
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
         res.setHeader('Content-Type', 'audio/mpeg');
-        const stream = await play.stream(url, { quality: 0 });
+        const stream = await play.stream(url); 
+        if (!stream || !stream.stream) throw new Error("Failed to create audio stream");
         return ffmpeg(stream.stream)
           .format('mp3')
           .on('error', (err) => {
