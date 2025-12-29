@@ -16,6 +16,11 @@ export const api = {
     list: { method: 'GET' as const, path: '/api/public/messages', responses: { 200: z.array(z.custom<typeof publicMessages.$inferSelect>()) } },
     create: { method: 'POST' as const, path: '/api/public/messages', input: insertPublicMessageSchema, responses: { 201: z.custom<typeof publicMessages.$inferSelect>(), 400: errorSchemas.validation } },
   },
+  youtube: {
+    downloadVideo: { method: 'GET' as const, path: '/api/youtube/download-video', input: z.object({ url: z.string() }), responses: { 200: z.any(), 400: errorSchemas.validation } },
+    downloadAudio: { method: 'GET' as const, path: '/api/youtube/download-audio', input: z.object({ url: z.string() }), responses: { 200: z.any(), 400: errorSchemas.validation } },
+    info: { method: 'GET' as const, path: '/api/youtube/info', input: z.object({ url: z.string() }), responses: { 200: z.object({ title: z.string(), duration: z.number(), thumbnail: z.string() }) } },
+  },
   dramabox: {
     vip: { method: 'GET' as const, path: '/api/dramabox/vip', responses: { 200: z.array(z.custom<typeof dramas.$inferSelect>()) } },
     dubIndo: { method: 'GET' as const, path: '/api/dramabox/dubindo', responses: { 200: z.array(z.custom<typeof dramas.$inferSelect>()) } },
