@@ -56,6 +56,10 @@ export async function registerRoutes(
     res.json(await storage.getEpisodes(detail.id));
   });
 
+  app.get(api.dramabox.stats.path, async (req, res) => {
+    res.json(await storage.getStats());
+  });
+
   // Seed from JSON
   (async () => {
     try {

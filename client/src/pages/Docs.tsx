@@ -26,6 +26,16 @@ export default function Docs() {
     enabled: !!baseUrl,
   });
 
+  // Fetch stats
+  const { data: stats } = useQuery({
+    queryKey: ['/api/dramabox/stats'],
+    queryFn: async () => {
+      const response = await fetch(`${baseUrl}/api/dramabox/stats`);
+      return response.json();
+    },
+    enabled: !!baseUrl,
+  });
+
   const copyToClipboard = (endpoint: string) => {
     navigator.clipboard.writeText(`${baseUrl}${endpoint}`);
     setCopiedEndpoint(endpoint);
@@ -171,6 +181,23 @@ export default function Docs() {
                 Base URL
               </a>
             </div>
+
+            {stats && (
+              <div className="grid grid-cols-3 gap-3 md:gap-4 pt-8">
+                <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 md:p-6 text-center">
+                  <div className="text-2xl md:text-3xl font-bold text-primary">{stats.totalDramas}</div>
+                  <p className="text-xs md:text-sm text-muted-foreground mt-2">Total Drama</p>
+                </div>
+                <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 md:p-6 text-center">
+                  <div className="text-2xl md:text-3xl font-bold text-accent">{stats.totalEpisodes}</div>
+                  <p className="text-xs md:text-sm text-muted-foreground mt-2">Total Episodes</p>
+                </div>
+                <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4 md:p-6 text-center">
+                  <div className="text-2xl md:text-3xl font-bold text-green-400">{stats.dramasWithEpisodes}</div>
+                  <p className="text-xs md:text-sm text-muted-foreground mt-2">Dramas Aktif</p>
+                </div>
+              </div>
+            )}
           </motion.div>
         </div>
         

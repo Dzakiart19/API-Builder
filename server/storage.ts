@@ -20,6 +20,7 @@ export interface IStorage {
   searchDramas(query: string): Promise<Drama[]>;
   getDramaDetail(bookId: string): Promise<(Drama & { episodes: Episode[] }) | undefined>;
   getEpisodes(dramaId: number): Promise<Episode[]>;
+  getStats(): Promise<{ totalDramas: number; totalEpisodes: number; dramasWithEpisodes: number }>;
   
   // Seeding
   upsertDrama(drama: any): Promise<Drama>;
@@ -91,6 +92,21 @@ export class DatabaseStorage implements IStorage {
 
   async upsertEpisode(episodeData: any): Promise<void> {
     await db.insert(episodes).values(episodeData);
+  }
+
+  async getStats(): Promise<{ totalDramas: number; totalEpisodes: number; dramasWithEpisodes: number }> {
+    const result = await db.execute(sql`
+      SELECT 
+        (SELECT COUNT(*) FROM dramas) as total_dramas,
+        (SELECT COUNT(*) FROM episodes) as total_episodes,
+        (SELECT COUNT(DISTINCT drama_id) FROM episodes) as dramas_with_episodes
+    `);
+    const row = (result.rows as any[])[0];
+    return {
+      totalDramas: parseInt(row.total_dramas || 0),
+      totalEpisodes: parseInt(row.total_episodes || 0),
+      dramasWithEpisodes: parseInt(row.dramas_with_episodes || 0),
+    };
   }
 }
 

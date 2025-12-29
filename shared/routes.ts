@@ -42,6 +42,11 @@ export const api = {
       input: z.object({ dramaId: z.string() }),
       responses: { 200: z.array(z.custom<typeof episodes.$inferSelect>()) } 
     },
+    stats: { 
+      method: 'GET' as const, 
+      path: '/api/dramabox/stats', 
+      responses: { 200: z.object({ totalDramas: z.number(), totalEpisodes: z.number(), dramasWithEpisodes: z.number() }) } 
+    },
   }
 };
 
