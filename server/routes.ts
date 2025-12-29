@@ -42,7 +42,21 @@ export async function registerRoutes(
       
       if (!url) return res.status(400).json({ message: "URL is required" });
       
-      const info = await ytdl.getInfo(url);
+      // Try multiple approaches to get info with workarounds
+      let info;
+      try {
+        info = await ytdl.getInfo(url, { 
+          requestOptions: {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+            }
+          }
+        });
+      } catch (e) {
+        // Fallback: try without special options
+        info = await ytdl.getInfo(url);
+      }
+      
       const videoTitle = info.videoDetails.title;
       const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
       
