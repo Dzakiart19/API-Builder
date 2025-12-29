@@ -1,9 +1,8 @@
 import { CurlTester } from "@/components/CurlTester";
 import { CodeBlock } from "@/components/CodeBlock";
-import { motion, AnimatePresence } from "framer-motion";
-import { Terminal, Server, Database, Film, TrendingUp, Copy, Check, Menu, X, Zap } from "lucide-react";
+import { motion } from "framer-motion";
+import { Terminal, Server, Download, Copy, Check, Menu, X, Music } from "lucide-react";
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Docs() {
@@ -15,26 +14,6 @@ export default function Docs() {
   useEffect(() => {
     setBaseUrl(window.location.origin);
   }, []);
-
-  // Fetch trending dramas for demo
-  const { data: trendingDramas, isLoading } = useQuery({
-    queryKey: ['/api/dramabox/trending'],
-    queryFn: async () => {
-      const response = await fetch(`${baseUrl}/api/dramabox/trending`);
-      return response.json();
-    },
-    enabled: !!baseUrl,
-  });
-
-  // Fetch stats
-  const { data: stats } = useQuery({
-    queryKey: ['/api/dramabox/stats'],
-    queryFn: async () => {
-      const response = await fetch(`${baseUrl}/api/dramabox/stats`);
-      return response.json();
-    },
-    enabled: !!baseUrl,
-  });
 
   const copyToClipboard = (endpoint: string) => {
     navigator.clipboard.writeText(`${baseUrl}${endpoint}`);
@@ -50,53 +29,18 @@ export default function Docs() {
   const endpoints = [
     {
       method: "GET" as const,
-      path: "/api/dramabox/vip",
-      description: "Ambil list drama VIP yang eksklusif untuk member premium.",
+      path: "/api/youtube/info?url=https://www.youtube.com/watch?v=VIDEO_ID",
+      description: "Dapatkan informasi video YouTube (title, duration, thumbnail).",
     },
     {
       method: "GET" as const,
-      path: "/api/dramabox/dubindo",
-      description: "Ambil list drama yang sudah di-dubbing ke bahasa Indonesia.",
+      path: "/api/youtube/download-video?url=https://www.youtube.com/watch?v=VIDEO_ID",
+      description: "Download video YouTube dalam format MP4 dengan kualitas tertinggi.",
     },
     {
       method: "GET" as const,
-      path: "/api/dramabox/randomdrama",
-      description: "Dapatkan satu drama secara random untuk rekomendasi segar.",
-    },
-    {
-      method: "GET" as const,
-      path: "/api/dramabox/foryou",
-      description: "Ambil daftar drama dari kategori 'For You' yang dipersonalisasi.",
-    },
-    {
-      method: "GET" as const,
-      path: "/api/dramabox/latest",
-      description: "Ambil drama terbaru yang baru saja dirilis.",
-    },
-    {
-      method: "GET" as const,
-      path: "/api/dramabox/trending",
-      description: "Ambil drama yang sedang trending dan paling populer sekarang.",
-    },
-    {
-      method: "GET" as const,
-      path: "/api/dramabox/populersearch",
-      description: "Dapatkan list pencarian yang paling populer dan sering dicari.",
-    },
-    {
-      method: "GET" as const,
-      path: "/api/dramabox/search?q=mafia",
-      description: "Cari drama berdasarkan judul atau deskripsi. (Query: q)",
-    },
-    {
-      method: "GET" as const,
-      path: "/api/dramabox/detail?id=41000109654",
-      description: "Ambil detail lengkap drama beserta semua episode. (Query: id)",
-    },
-    {
-      method: "GET" as const,
-      path: "/api/dramabox/allepisode?dramaId=41000109654",
-      description: "Ambil semua episode dari drama tertentu. (Query: dramaId)",
+      path: "/api/youtube/download-audio?url=https://www.youtube.com/watch?v=VIDEO_ID",
+      description: "Download audio YouTube dalam format MP3 dengan kualitas terbaik.",
     }
   ];
 
@@ -123,8 +67,8 @@ export default function Docs() {
       <div className="sticky top-0 z-50 md:hidden bg-background/95 backdrop-blur border-b border-border/40">
         <div className="flex items-center justify-between px-4 py-4">
           <h1 className="text-lg font-bold flex items-center gap-2">
-            <Film className="w-5 h-5 text-primary" />
-            Dramabox API
+            <Download className="w-5 h-5 text-primary" />
+            YouTube Downloader API
           </h1>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -158,17 +102,17 @@ export default function Docs() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
               </span>
-              Dramabox API v1.0
+              YouTube Downloader v1.0
             </div>
             <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-4 md:mb-6">
-              Dramabox <br className="hidden sm:block" />
+              YouTube <br className="hidden sm:block" />
               <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
-                Public API
+                Downloader API
               </span>
             </h1>
             <p className="text-base md:text-xl text-muted-foreground leading-relaxed max-w-2xl mb-8">
-              API terbuka untuk mengakses ribuan drama, episode, dan konten streaming. 
-              Dirancang untuk integrasi mudah dengan aplikasi Anda.
+              API terbuka untuk download video dan musik dari YouTube dengan mudah. 
+              Dapatkan file MP4, MP3, dan informasi video dalam sekali request.
             </p>
             
             <div className="flex flex-col sm:flex-row gap-3">
@@ -182,22 +126,6 @@ export default function Docs() {
               </a>
             </div>
 
-            {stats && (
-              <div className="grid grid-cols-3 gap-3 md:gap-4 pt-8">
-                <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 md:p-6 text-center">
-                  <div className="text-2xl md:text-3xl font-bold text-primary">{stats.totalDramas}</div>
-                  <p className="text-xs md:text-sm text-muted-foreground mt-2">Total Drama</p>
-                </div>
-                <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 md:p-6 text-center">
-                  <div className="text-2xl md:text-3xl font-bold text-accent">{stats.totalEpisodes}</div>
-                  <p className="text-xs md:text-sm text-muted-foreground mt-2">Total Episodes</p>
-                </div>
-                <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4 md:p-6 text-center">
-                  <div className="text-2xl md:text-3xl font-bold text-green-400">{stats.dramasWithEpisodes}</div>
-                  <p className="text-xs md:text-sm text-muted-foreground mt-2">Dramas Aktif</p>
-                </div>
-              </div>
-            )}
           </motion.div>
         </div>
         
@@ -240,12 +168,12 @@ export default function Docs() {
           {/* Endpoints */}
           <section id="endpoints">
             <div className="flex items-center gap-2 md:gap-3 mb-8">
-              <Film className="w-5 md:w-6 h-5 md:h-6 text-accent flex-shrink-0" />
-              <h2 className="text-2xl md:text-3xl font-bold">cURL Testing - Klik untuk Expand</h2>
+              <Download className="w-5 md:w-6 h-5 md:h-6 text-accent flex-shrink-0" />
+              <h2 className="text-2xl md:text-3xl font-bold">API Endpoints</h2>
             </div>
 
             <p className="text-muted-foreground text-sm md:text-base mb-8">
-              Klik pada setiap endpoint untuk melihat cURL command dan test secara langsung. Anda bisa melihat response API dalam format JSON.
+              Klik pada setiap endpoint untuk melihat cURL command dan test secara langsung. Semua endpoint mengembalikan response JSON.
             </p>
             
             <div className="space-y-3 md:space-y-4">
@@ -264,84 +192,37 @@ export default function Docs() {
           {/* Examples */}
           <section id="examples">
             <h2 className="text-2xl md:text-3xl font-bold mb-8 flex items-center gap-2 md:gap-3">
-              <TrendingUp className="w-5 md:w-6 h-5 md:h-6 text-accent flex-shrink-0" />
-              Contoh cURL
+              <Music className="w-5 md:w-6 h-5 md:h-6 text-accent flex-shrink-0" />
+              Contoh Penggunaan
             </h2>
             
             <div className="space-y-6">
               <div>
-                <p className="text-sm text-muted-foreground mb-2 font-semibold">Trending Drama:</p>
+                <p className="text-sm text-muted-foreground mb-2 font-semibold">Get Video Info:</p>
                 <CodeBlock 
                   language="bash" 
                   label="BASH"
-                  code={`curl -X GET "${baseUrl}/api/dramabox/trending"`} 
+                  code={`curl -X GET "${baseUrl}/api/youtube/info?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ"`} 
                 />
               </div>
 
               <div>
-                <p className="text-sm text-muted-foreground mb-2 font-semibold">Search Drama:</p>
+                <p className="text-sm text-muted-foreground mb-2 font-semibold">Download Video (MP4):</p>
                 <CodeBlock 
                   language="bash" 
                   label="BASH"
-                  code={`curl -X GET "${baseUrl}/api/dramabox/search?q=mafia"`} 
+                  code={`curl -X GET "${baseUrl}/api/youtube/download-video?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ" -o video.mp4`} 
                 />
               </div>
 
               <div>
-                <p className="text-sm text-muted-foreground mb-2 font-semibold">Get Drama Detail:</p>
+                <p className="text-sm text-muted-foreground mb-2 font-semibold">Download Audio (MP3):</p>
                 <CodeBlock 
                   language="bash" 
                   label="BASH"
-                  code={`curl -X GET "${baseUrl}/api/dramabox/detail?id=41000109654"`} 
+                  code={`curl -X GET "${baseUrl}/api/youtube/download-audio?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ" -o music.mp3`} 
                 />
               </div>
-            </div>
-          </section>
-
-          {/* Live Trending */}
-          <section>
-            <h2 className="text-2xl md:text-3xl font-bold mb-6 flex items-center gap-2 md:gap-3">
-              <TrendingUp className="w-5 md:w-6 h-5 md:h-6 text-accent flex-shrink-0" />
-              Trending Sekarang
-            </h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {isLoading ? (
-                <div className="text-center py-12 text-muted-foreground animate-pulse col-span-full">
-                  Loading dramas...
-                </div>
-              ) : !trendingDramas || trendingDramas.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground border border-dashed border-border rounded-lg col-span-full">
-                  Tidak ada data drama
-                </div>
-              ) : (
-                <AnimatePresence>
-                  {trendingDramas?.slice(0, 6).map((drama: any, idx: number) => (
-                    <motion.div
-                      key={drama.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: idx * 0.05 }}
-                      className="bg-card border border-border p-4 rounded-lg group hover:border-primary/30 transition-colors"
-                    >
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="font-mono text-xs text-accent bg-accent/10 px-2 py-0.5 rounded border border-accent/20">
-                          #{drama.id}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {drama.chapterCount} eps
-                        </span>
-                      </div>
-                      <p className="text-sm font-semibold text-foreground/90 break-all mb-2 line-clamp-2">
-                        {drama.bookName}
-                      </p>
-                      <p className="text-xs text-muted-foreground line-clamp-2">
-                        {drama.introduction?.substring(0, 80)}...
-                      </p>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-              )}
             </div>
           </section>
 
