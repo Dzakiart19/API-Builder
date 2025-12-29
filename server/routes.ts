@@ -3,14 +3,55 @@ import type { Server } from "http";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import YTDlpWrapModule from "yt-dlp-wrap";
+import path from "path";
+import fs from "fs";
 
 const YTDlpWrap = (YTDlpWrapModule as any).default || YTDlpWrapModule;
-const ytDlp = new YTDlpWrap();
+
+// Path to store the yt-dlp binary
+const ytDlpPath = path.join(process.cwd(), "yt-dlp");
+let ytDlp: InstanceType<typeof YTDlpWrap>;
+
+// Initialize yt-dlp with the latest version
+async function initYtDlp() {
+  try {
+    // Download the latest yt-dlp binary if it doesn't exist or is older than 1 day
+    const shouldDownload = !fs.existsSync(ytDlpPath) || 
+      (Date.now() - fs.statSync(ytDlpPath).mtimeMs > 24 * 60 * 60 * 1000);
+    
+    if (shouldDownload) {
+      console.log("Downloading latest yt-dlp binary...");
+      await YTDlpWrap.downloadFromGithub(ytDlpPath);
+      fs.chmodSync(ytDlpPath, 0o755);
+      console.log("yt-dlp binary downloaded successfully");
+    }
+    
+    ytDlp = new YTDlpWrap(ytDlpPath);
+  } catch (err) {
+    console.error("Failed to download yt-dlp, using system version:", err);
+    ytDlp = new YTDlpWrap();
+  }
+}
+
+// Common yt-dlp arguments to bypass restrictions
+const commonArgs = [
+  "--no-check-certificates",
+  "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "--referer", "https://www.youtube.com/",
+  "--force-ipv4",
+  "--no-playlist",
+  "--extractor-args", "youtube:player_client=android,web",
+  "--no-warnings",
+  "--ignore-errors",
+];
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Initialize yt-dlp
+  await initYtDlp();
+
   // Public Messages
   const storage = {
     getPublicMessages: async () => [],
@@ -54,7 +95,7 @@ export async function registerRoutes(
       } catch (e) {}
 
       if (type === 'video' || type === 'audio') {
-        const info: any = await ytDlp.getVideoInfo(url);
+        const info: any = await ytDlp.getVideoInfo([url, ...commonArgs]);
         const videoTitle = info.title || "video";
         const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
 
@@ -64,12 +105,7 @@ export async function registerRoutes(
           const stream = ytDlp.execStream([
             url,
             "-f", "bestvideo[ext=mp4][height<=1080]+bestaudio[ext=m4a]/best[ext=mp4]/best",
-            "--no-check-certificates",
-            "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
-            "--referer", "https://www.youtube.com/",
-            "--force-ipv4",
-            "--no-playlist",
-            "--extractor-args", "youtube:player_client=web_embedded,web"
+            ...commonArgs
           ]);
           stream.on('error', (err: any) => {
             console.error('yt-dlp video error:', err);
@@ -86,13 +122,8 @@ export async function registerRoutes(
           "--extract-audio",
           "--audio-format", "mp3",
           "--audio-quality", "0",
-          "--no-check-certificates",
-          "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
-          "--referer", "https://www.youtube.com/",
-          "--force-ipv4",
-          "--no-playlist",
-          "--extractor-args", "youtube:player_client=web_embedded,web",
-          "-o", "-"
+          "-o", "-",
+          ...commonArgs
         ]);
         stream.on('error', (err: any) => {
           console.error('yt-dlp audio error:', err);
@@ -101,7 +132,7 @@ export async function registerRoutes(
         return stream.pipe(res);
       }
 
-      const info: any = await ytDlp.getVideoInfo(url);
+      const info: any = await ytDlp.getVideoInfo([url, ...commonArgs]);
       res.json({
         success: true,
         data: {
