@@ -7,7 +7,6 @@ import path from "path";
 import fs from "fs";
 import https from "https";
 import http from "http";
-import TiktokDownloader from "@tobyg74/tiktok-api-dl";
 
 const YTDlpWrap = (YTDlpWrapModule as any).default || YTDlpWrapModule;
 
@@ -261,7 +260,7 @@ export async function registerRoutes(
     }
   });
 
-  // TikTok Endpoints - Using @tobyg74/tiktok-api-dl
+  // TikTok Endpoints - Using local yt-dlp
   app.get(api.tiktok.info.path, async (req, res) => {
     try {
       const rawUrl = req.query.url as string;
@@ -275,8 +274,6 @@ export async function registerRoutes(
         // Handle TikTok short URLs by resolving redirects
         if (urlObj.hostname === 'vt.tiktok.com' || urlObj.hostname === 'www.vt.tiktok.com') {
           url = await resolveTikTokUrl(rawUrl);
-        } else if (urlObj.hostname.includes('tiktok.com')) {
-          url = rawUrl;
         }
       } catch (e) {}
 
@@ -285,148 +282,56 @@ export async function registerRoutes(
         url = await resolveTikTokUrl(url);
       }
 
-      // Get TikTok video data using the working library
-      const tiktokData: any = await TiktokDownloader.Downloader(url, {
-        version: "v1",
-      });
+      if (type === 'video' || type === 'audio') {
+        const info: any = await ytDlp.getVideoInfo([url, ...tiktokArgs]);
+        const videoTitle = info.title || "tiktok_video";
+        const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
 
-      if (!tiktokData || !tiktokData.data) {
-        return res.status(400).json({ 
-          success: false, 
-          message: "Unable to retrieve TikTok video data. Please ensure the video is publicly available." 
-        });
-      }
-
-      const videoData = tiktokData.data;
-      
-      if (type === 'video') {
-        try {
-          // Download video without watermark
-          const downloadUrl = videoData.play || videoData.downloads?.nowatermark || videoData.downloads?.watermark;
-          
-          if (!downloadUrl) {
-            return res.status(400).json({ 
-              success: false, 
-              message: "Unable to retrieve video download URL. Please try again." 
-            });
-          }
-
-          const videoTitle = videoData.desc || videoData.title || "tiktok_video";
-          const filename = videoTitle
-            .replace(/[^a-zA-Z0-9]/g, '_')
-            .substring(0, 50) + '.mp4';
-
-          res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        if (type === 'video') {
+          res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
           res.setHeader('Content-Type', 'video/mp4');
-
-          // Fetch and pipe the video
-          const protocol = downloadUrl.startsWith('https') ? https : http;
-          const request = protocol.get(downloadUrl, {
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-              'Referer': 'https://www.tiktok.com/'
-            }
-          }, (response) => {
-            if (response.statusCode === 200) {
-              response.pipe(res);
-            } else {
-              res.status(response.statusCode || 500).json({ 
-                success: false, 
-                message: "Failed to download video from TikTok servers." 
-              });
-            }
+          const stream = ytDlp.execStream([
+            url,
+            "-f", "bestvideo+bestaudio/best",
+            ...tiktokArgs
+          ]);
+          stream.on('error', (err: any) => {
+            console.error('yt-dlp tiktok video error:', err);
+            if (!res.headersSent) res.status(500).json({ success: false, message: "Failed to download TikTok video. Try again later." });
           });
-
-          request.on('error', (err) => {
-            console.error('TikTok video download error:', err);
-            if (!res.headersSent) {
-              res.status(500).json({ 
-                success: false, 
-                message: "Failed to download video. Please try again." 
-              });
-            }
-          });
-
-          return;
-        } catch (downloadErr: any) {
-          console.error('TikTok video error:', downloadErr);
-          return res.status(400).json({ 
-            success: false, 
-            message: "Failed to download video: " + downloadErr.message 
-          });
+          return stream.pipe(res);
         }
+
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
+        res.setHeader('Content-Type', 'audio/mpeg');
+        const stream = ytDlp.execStream([
+          url,
+          "-f", "bestaudio/best",
+          "--extract-audio",
+          "--audio-format", "mp3",
+          "--audio-quality", "0",
+          "-o", "-",
+          ...tiktokArgs
+        ]);
+        stream.on('error', (err: any) => {
+          console.error('yt-dlp tiktok audio error:', err);
+          if (!res.headersSent) res.status(500).json({ success: false, message: "Failed to download TikTok audio. Try again later." });
+        });
+        return stream.pipe(res);
       }
 
-      if (type === 'audio') {
-        try {
-          // Download audio only
-          const audioUrl = videoData.music?.playUrl || videoData.music?.downloadUrl;
-          
-          if (!audioUrl) {
-            return res.status(400).json({ 
-              success: false, 
-              message: "Unable to retrieve audio download URL." 
-            });
-          }
-
-          const audioTitle = videoData.music?.title || "tiktok_audio";
-          const filename = audioTitle
-            .replace(/[^a-zA-Z0-9]/g, '_')
-            .substring(0, 50) + '.mp3';
-
-          res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-          res.setHeader('Content-Type', 'audio/mpeg');
-
-          // Fetch and pipe the audio
-          const protocol = audioUrl.startsWith('https') ? https : http;
-          const request = protocol.get(audioUrl, {
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-              'Referer': 'https://www.tiktok.com/'
-            }
-          }, (response) => {
-            if (response.statusCode === 200) {
-              response.pipe(res);
-            } else {
-              res.status(response.statusCode || 500).json({ 
-                success: false, 
-                message: "Failed to download audio from TikTok servers." 
-              });
-            }
-          });
-
-          request.on('error', (err) => {
-            console.error('TikTok audio download error:', err);
-            if (!res.headersSent) {
-              res.status(500).json({ 
-                success: false, 
-                message: "Failed to download audio. Please try again." 
-              });
-            }
-          });
-
-          return;
-        } catch (downloadErr: any) {
-          console.error('TikTok audio error:', downloadErr);
-          return res.status(400).json({ 
-            success: false, 
-            message: "Failed to download audio: " + downloadErr.message 
-          });
-        }
-      }
-
-      // Return video info/metadata
+      const info: any = await ytDlp.getVideoInfo([url, ...tiktokArgs]);
       res.json({
         success: true,
         data: {
-          title: videoData.desc || videoData.title || "TikTok Video",
-          videoId: videoData.id || "unknown",
-          duration: videoData.duration || 0,
-          thumbnail: videoData.cover || videoData.image || "",
-          author: videoData.author?.uniqueId || videoData.author || "",
-          likes: videoData.digg_count || 0,
-          comments: videoData.comment_count || 0,
-          shares: videoData.share_count || 0,
+          title: info.title || "TikTok Video",
+          videoId: info.id || "unknown",
+          duration: info.duration || 0,
+          thumbnail: info.thumbnail || (info.thumbnails && info.thumbnails[0]?.url) || "",
+          author: info.uploader || info.uploader_id || "",
+          likes: info.like_count || 0,
+          comments: info.comment_count || 0,
+          shares: info.repost_count || 0,
           downloadUrl: {
             video: `${req.protocol}://${req.get('host')}/api/tiktok/info?url=${encodeURIComponent(url)}&type=video`,
             audio: `${req.protocol}://${req.get('host')}/api/tiktok/info?url=${encodeURIComponent(url)}&type=audio`
