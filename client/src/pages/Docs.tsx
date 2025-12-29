@@ -65,22 +65,13 @@ export default function Docs() {
     }
     setDownloadingType(type);
     try {
-      const response = await fetch(`/api/youtube/info?url=${encodeURIComponent(testUrl)}&type=${type}`);
-      if (!response.ok) throw new Error("Failed to download");
-      
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `video_${Date.now()}.${type === 'video' ? 'mp4' : 'mp3'}`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      a.remove();
+      // Use direct window.open or a hidden anchor with direct URL to avoid blob issues and potential URL parsing errors in frontend
+      const downloadUrl = `/api/youtube/info?url=${encodeURIComponent(testUrl)}&type=${type}`;
+      window.location.href = downloadUrl;
       
       toast({
-        title: "Berhasil!",
-        description: `File ${type === 'video' ? 'MP4' : 'MP3'} telah diunduh`,
+        title: "Memulai Unduhan",
+        description: `Sedang menyiapkan file ${type === 'video' ? 'MP4' : 'MP3'}...`,
       });
     } catch (err) {
       toast({

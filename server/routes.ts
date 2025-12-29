@@ -45,7 +45,10 @@ export async function registerRoutes(
       const info = await play.video_info(url);
       const videoTitle = info.video_details.title;
       const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
-      
+
+      // Log the request
+      console.log(`YouTube Download Request: URL=${url}, Type=${type}`);
+
       // If requesting download, stream the file
       if (type === 'video') {
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
