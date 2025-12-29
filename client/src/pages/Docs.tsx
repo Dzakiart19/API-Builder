@@ -65,8 +65,8 @@ export default function Docs() {
     }
     setDownloadingType(type);
     try {
-      // Use direct window.open or a hidden anchor with direct URL to avoid blob issues and potential URL parsing errors in frontend
-      const downloadUrl = `/api/youtube/info?url=${encodeURIComponent(testUrl)}&type=${type}`;
+      // Direct URL without manual encoding in frontend to avoid double encoding
+      const downloadUrl = `/api/youtube/info?url=${testUrl}&type=${type}`;
       window.location.href = downloadUrl;
       
       toast({

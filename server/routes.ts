@@ -47,6 +47,7 @@ export async function registerRoutes(
         });
       }
 
+      // Decode the URL first
       const cleanUrl = decodeURIComponent(urlParam);
       console.log("Download Request", { url: cleanUrl, type });
 
