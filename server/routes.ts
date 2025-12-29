@@ -3,11 +3,8 @@ import type { Server } from "http";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import YTDlpWrapModule from "yt-dlp-wrap";
-import TiktokDLModule from "@tobyg74/tiktok-api-dl";
 import path from "path";
 import fs from "fs";
-
-const TiktokDL = (TiktokDLModule as any).default || TiktokDLModule;
 
 const YTDlpWrap = (YTDlpWrapModule as any).default || YTDlpWrapModule;
 
@@ -152,46 +149,6 @@ export async function registerRoutes(
     } catch (err: any) {
       console.error('YouTube API error:', err);
       res.status(400).json({ success: false, message: err.message || "Failed to process request" });
-    }
-  });
-
-  // TikTok Endpoints
-  app.get(api.tiktok.info.path, async (req, res) => {
-    try {
-      const url = req.query.url as string;
-      const type = req.query.type as string; // 'video' or 'info'
-      
-      if (!url) return res.status(400).json({ message: "URL is required" });
-      
-      // Get TikTok video info
-      const data = await TiktokDL(url);
-      
-      if (type === 'video') {
-        const filename = (data.desc || "tiktok_video").replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
-        res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
-        res.setHeader('Content-Type', 'video/mp4');
-        
-        // Stream the video without watermark
-        const videoUrl = data.video.noWatermark || data.video.watermark;
-        const fetch_res = await fetch(videoUrl);
-        return fetch_res.body?.pipe(res) || res.status(500).json({ message: "Failed to stream video" });
-      }
-      
-      // Return video info
-      res.json({
-        success: true,
-        data: {
-          title: data.desc || "TikTok Video",
-          author: data.author.nickname || "Unknown",
-          thumbnail: data.video.cover || "",
-          downloadUrl: {
-            video: `${req.protocol}://${req.get('host')}/api/tiktok/info?url=${encodeURIComponent(url)}&type=video`
-          }
-        }
-      });
-    } catch (err: any) {
-      console.error('TikTok API error:', err);
-      res.status(400).json({ success: false, message: err.message || "Failed to process TikTok request" });
     }
   });
 

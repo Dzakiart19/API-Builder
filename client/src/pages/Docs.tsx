@@ -1,12 +1,11 @@
 import { CurlTester } from "@/components/CurlTester";
 import { CodeBlock } from "@/components/CodeBlock";
 import { motion } from "framer-motion";
-import { Terminal, Server, Download, Copy, Check, Menu, X, Loader, AlertCircle, Music } from "lucide-react";
+import { Terminal, Server, Download, Copy, Check, Menu, X, Loader, AlertCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Docs() {
   const [baseUrl, setBaseUrl] = useState("");
@@ -18,12 +17,6 @@ export default function Docs() {
   const [error, setError] = useState("");
   const [downloadingType, setDownloadingType] = useState<"video" | "audio" | null>(null);
   const [downloadStatus, setDownloadStatus] = useState<{ status: string; type: string } | null>(null);
-  const [tiktokUrl, setTiktokUrl] = useState("");
-  const [tiktokResult, setTiktokResult] = useState<any>(null);
-  const [tiktokLoading, setTiktokLoading] = useState(false);
-  const [tiktokError, setTiktokError] = useState("");
-  const [tiktokDownloading, setTiktokDownloading] = useState(false);
-  const [tiktokStatus, setTiktokStatus] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -74,12 +67,15 @@ export default function Docs() {
     setDownloadingType(type);
     setDownloadStatus({ status: "ok", type });
     try {
+      // Use direct window.open or a hidden anchor with direct URL to avoid blob issues and potential URL parsing errors in frontend
       const downloadUrl = `/api/youtube/info?url=${encodeURIComponent(testUrl)}&type=${type}`;
       window.location.href = downloadUrl;
+      
       toast({
         title: "Memulai Unduhan",
         description: `Sedang menyiapkan file ${type === 'video' ? 'MP4' : 'MP3'}...`,
       });
+      
       setTimeout(() => setDownloadStatus(null), 5000);
     } catch (err) {
       toast({
@@ -90,52 +86,6 @@ export default function Docs() {
       setDownloadStatus(null);
     } finally {
       setDownloadingType(null);
-    }
-  };
-
-  const handleTiktokRequest = async () => {
-    if (!tiktokUrl.trim()) {
-      setTiktokError("URL diperlukan");
-      return;
-    }
-    setTiktokLoading(true);
-    setTiktokError("");
-    try {
-      const response = await fetch(`/api/tiktok/info?url=${encodeURIComponent(tiktokUrl)}`);
-      if (!response.ok) throw new Error("Failed to fetch");
-      const data = await response.json();
-      setTiktokResult(data.data || data);
-    } catch (err) {
-      setTiktokError(err instanceof Error ? err.message : "Error");
-    } finally {
-      setTiktokLoading(false);
-    }
-  };
-
-  const handleTiktokDownload = async () => {
-    if (!tiktokUrl.trim()) {
-      setTiktokError("URL diperlukan");
-      return;
-    }
-    setTiktokDownloading(true);
-    setTiktokStatus(true);
-    try {
-      const downloadUrl = `/api/tiktok/info?url=${encodeURIComponent(tiktokUrl)}&type=video`;
-      window.location.href = downloadUrl;
-      toast({
-        title: "Memulai Unduhan",
-        description: "Sedang menyiapkan video TikTok...",
-      });
-      setTimeout(() => setTiktokStatus(false), 5000);
-    } catch (err) {
-      toast({
-        title: "Error",
-        description: err instanceof Error ? err.message : "Download gagal",
-        variant: "destructive"
-      });
-      setTiktokStatus(false);
-    } finally {
-      setTiktokDownloading(false);
     }
   };
 
@@ -265,18 +215,9 @@ export default function Docs() {
             </h2>
             
             <div className="bg-card border border-border rounded-lg p-6 space-y-6">
-              {/* Tabs for YouTube and TikTok */}
-              <Tabs defaultValue="youtube" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="youtube">YouTube</TabsTrigger>
-                  <TabsTrigger value="tiktok">TikTok</TabsTrigger>
-                </TabsList>
-
-                {/* YouTube Tab */}
-                <TabsContent value="youtube" className="space-y-6">
-                  {/* Request Form */}
-                  <div>
-                    <h3 className="text-lg font-bold mb-4">Get Video Info & Download</h3>
+              {/* Request Form */}
+              <div>
+                <h3 className="text-lg font-bold mb-4">Get Video Info & Download</h3>
                 <div className="space-y-4">
                   <div>
                     <label className="text-xs font-semibold text-muted-foreground block mb-2">METHOD</label>
@@ -464,155 +405,7 @@ export default function Docs() {
                     </motion.div>
                   ) : null}
                 </div>
-                  </div>
-                </div>
-                </TabsContent>
-
-                {/* TikTok Tab */}
-                <TabsContent value="tiktok" className="space-y-6">
-                  <div>
-                    <h3 className="text-lg font-bold mb-4">Download TikTok Videos</h3>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="text-xs font-semibold text-muted-foreground block mb-2">METHOD</label>
-                        <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-accent">
-                          GET
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-xs font-semibold text-muted-foreground block mb-2">ENDPOINT</label>
-                        <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-foreground break-all flex items-center justify-between">
-                          <span>{baseUrl}/api/tiktok/info</span>
-                          <button
-                            onClick={() => copyToClipboard(`${baseUrl}/api/tiktok/info`)}
-                            className="p-2 hover:bg-secondary rounded-md transition-colors"
-                          >
-                            {copiedEndpoint === "tiktok-endpoint" ? (
-                              <Check className="w-4 h-4 text-green-400" />
-                            ) : (
-                              <Copy className="w-4 h-4" />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-xs font-semibold text-foreground block mb-2">TikTok Video URL *</label>
-                        <Input
-                          type="url"
-                          placeholder="https://www.tiktok.com/@username/video/1234567890"
-                          value={tiktokUrl}
-                          onChange={(e) => {
-                            setTiktokUrl(e.target.value);
-                            setTiktokError("");
-                          }}
-                          className="bg-muted/30"
-                          data-testid="input-tiktok-url"
-                        />
-                      </div>
-                      <Button
-                        onClick={handleTiktokRequest}
-                        disabled={tiktokLoading || tiktokDownloading}
-                        className="w-full bg-primary/90 hover:bg-primary"
-                        data-testid="button-tiktok-request"
-                      >
-                        {tiktokLoading ? (
-                          <>
-                            <Loader className="w-4 h-4 animate-spin mr-2" />
-                            Mengambil Info...
-                          </>
-                        ) : (
-                          "Send Request"
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-
-                  {(tiktokResult || tiktokError) && (
-                    <div className="border-t border-border pt-6">
-                      <h4 className="text-sm font-bold text-foreground mb-4">Response</h4>
-                      {tiktokError ? (
-                        <motion.div
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className="flex gap-3 p-4 rounded-lg bg-red-500/10 border border-red-500/20"
-                        >
-                          <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <p className="text-sm font-semibold text-red-600 dark:text-red-400 mb-1">Error</p>
-                            <p className="text-sm text-red-600 dark:text-red-400">{tiktokError}</p>
-                          </div>
-                        </motion.div>
-                      ) : tiktokResult ? (
-                        <motion.div
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className="space-y-4"
-                        >
-                          {tiktokResult?.thumbnail && (
-                            <img 
-                              src={tiktokResult.thumbnail} 
-                              alt={tiktokResult.title}
-                              className="w-full h-auto rounded-md max-h-48 object-cover"
-                            />
-                          )}
-                          <div className="bg-muted/30 border border-border rounded-lg p-4 space-y-3">
-                            <div>
-                              <p className="text-xs text-muted-foreground">Title</p>
-                              <p className="font-semibold text-foreground">{tiktokResult.title}</p>
-                            </div>
-                            <div>
-                              <p className="text-xs text-muted-foreground">Author</p>
-                              <p className="font-semibold text-foreground">{tiktokResult.author}</p>
-                            </div>
-                          </div>
-
-                          {tiktokStatus && (
-                            <motion.div
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              className="flex gap-3 p-4 rounded-lg bg-green-500/10 border border-green-500/20"
-                            >
-                              <Loader className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5 animate-spin" />
-                              <div className="flex-1">
-                                <p className="text-sm font-semibold text-green-600 dark:text-green-400 mb-1">Status: OK</p>
-                                <p className="text-sm text-green-600 dark:text-green-400">Sedang menyiapkan video TikTok...</p>
-                              </div>
-                            </motion.div>
-                          )}
-
-                          <Button
-                            onClick={handleTiktokDownload}
-                            disabled={tiktokDownloading}
-                            className="w-full bg-accent/90 hover:bg-accent text-accent-foreground"
-                            data-testid="button-download-tiktok"
-                          >
-                            {tiktokDownloading ? (
-                              <>
-                                <Loader className="w-4 h-4 animate-spin mr-2" />
-                                Downloading...
-                              </>
-                            ) : (
-                              <>
-                                <Download className="w-4 h-4 mr-2" />
-                                Download Video
-                              </>
-                            )}
-                          </Button>
-
-                          <div className="pt-4 border-t border-border">
-                            <p className="text-xs font-semibold text-muted-foreground mb-3">Raw JSON Response</p>
-                            <CodeBlock
-                              code={JSON.stringify(tiktokResult, null, 2)}
-                              label="JSON"
-                              language="json"
-                            />
-                          </div>
-                        </motion.div>
-                      ) : null}
-                    </div>
-                  )}
-                </TabsContent>
-              </Tabs>
+              )}
             </div>
           </section>
         </div>
