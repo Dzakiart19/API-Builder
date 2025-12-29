@@ -48,12 +48,14 @@ const commonArgs = [
 // TikTok-specific arguments
 const tiktokArgs = [
   "--no-check-certificates",
-  "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+  "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   "--referer", "https://www.tiktok.com/",
   "--force-ipv4",
   "--no-playlist",
   "--no-warnings",
   "--ignore-errors",
+  "-H", "Accept-Language: en-US,en;q=0.9",
+  "-H", "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
 ];
 
 export async function registerRoutes(
