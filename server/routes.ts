@@ -4,7 +4,7 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import play from "play-dl";
 import ffmpeg from "fluent-ffmpeg";
-import ytdl from "ytdl-core";
+import ytdl from "@distube/ytdl-core";
 
 export async function registerRoutes(
   httpServer: Server,
