@@ -4,25 +4,21 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import play from "play-dl";
 import ffmpeg from "fluent-ffmpeg";
+import ytdl from "ytdl-core";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   // Public Messages
+  const storage = {
+    getPublicMessages: async () => [],
+    createPublicMessage: async (msg: any) => msg
+  };
+
   app.get(api.publicMessages.list.path, async (req, res) => {
     res.json(await storage.getPublicMessages());
   });
-
-  // Storage variable for publicMessages (removed dramabox storage)
-  const storage = {
-    getPublicMessages: async () => {
-      return [];
-    },
-    createPublicMessage: async (msg: any) => {
-      return msg;
-    }
-  };
 
   app.post(api.publicMessages.create.path, async (req, res) => {
     try {
@@ -42,11 +38,9 @@ export async function registerRoutes(
       
       if (!rawUrl) return res.status(400).json({ message: "URL is required" });
       
-      // Clean up the URL - handle short URLs and query params
       let url = rawUrl;
       try {
         const urlObj = new URL(rawUrl);
-        // Special handling for youtu.be short URLs
         if (urlObj.hostname === 'youtu.be' || urlObj.hostname === 'www.youtu.be') {
           const videoId = urlObj.pathname.substring(1).split('&')[0].split('?')[0];
           url = `https://www.youtube.com/watch?v=${videoId}`;
@@ -56,47 +50,36 @@ export async function registerRoutes(
             url = `https://www.youtube.com/watch?v=${videoId}`;
           }
         }
-      } catch (e) {
-        // If not a valid URL, play.video_info might still handle it or throw
-      }
+      } catch (e) {}
 
-      console.log(`Processing YouTube URL: ${url}`);
-      const info = await play.video_info(url);
-      const videoTitle = info.video_details?.title || "video";
-      const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
-      
-      console.log(`YouTube Download Request: URL=${url}, Type=${type}`);
-      
-      if (type === 'video') {
-        res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
-        res.setHeader('Content-Type', 'video/mp4');
-        const videoInfo = await play.video_info(url);
-        const stream = await play.stream_from_info(videoInfo, { quality: 1 });
-        if (!stream || !stream.stream) throw new Error("Failed to create video stream");
-        return stream.stream.pipe(res);
-      }
-      
-      if (type === 'audio') {
+      if (type === 'video' || type === 'audio') {
+        const info = await ytdl.getInfo(url);
+        const videoTitle = info.videoDetails.title || "video";
+        const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
+
+        if (type === 'video') {
+          res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
+          res.setHeader('Content-Type', 'video/mp4');
+          return ytdl(url, { quality: 'highestvideo', filter: 'audioandvideo' }).pipe(res);
+        }
+
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
         res.setHeader('Content-Type', 'audio/mpeg');
-        const videoInfo = await play.video_info(url);
-        const stream = await play.stream_from_info(videoInfo, { quality: 0 });
-        if (!stream || !stream.stream) throw new Error("Failed to create audio stream");
-        return ffmpeg(stream.stream)
+        const stream = ytdl(url, { quality: 'highestaudio' });
+        return ffmpeg(stream)
           .format('mp3')
           .on('error', (err) => {
             console.error('FFmpeg error:', err);
-            if (!res.headersSent) {
-              res.status(500).json({ message: "Conversion failed" });
-            }
+            if (!res.headersSent) res.status(500).json({ message: "Conversion failed" });
           })
           .pipe(res, { end: true });
       }
-      
+
+      const info = await play.video_info(url);
       res.json({
         success: true,
         data: {
-          title: videoTitle,
+          title: info.video_details.title,
           videoId: info.video_details.id,
           duration: info.video_details.durationInSec,
           thumbnail: info.video_details.thumbnails?.[0]?.url || "",
