@@ -5,50 +5,8 @@ import { z } from "zod";
 import YTDlpWrapModule from "yt-dlp-wrap";
 import path from "path";
 import fs from "fs";
-import https from "https";
-import http from "http";
 
 const YTDlpWrap = (YTDlpWrapModule as any).default || YTDlpWrapModule;
-
-// Path to store the yt-dlp binary
-const ytDlpPath = path.join(process.cwd(), "yt-dlp");
-let ytDlp: InstanceType<typeof YTDlpWrap>;
-
-// Resolve TikTok short URLs by following redirects
-async function resolveTikTokUrl(shortUrl: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const urlObj = new URL(shortUrl);
-    const protocol = urlObj.protocol === 'https:' ? https : http;
-    
-    const request = protocol.get(shortUrl, { 
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-      }
-    }, (response) => {
-      if (response.statusCode === 301 || response.statusCode === 302) {
-        const location = response.headers.location;
-        if (location) {
-          resolve(location);
-        } else {
-          resolve(shortUrl);
-        }
-      } else {
-        resolve(shortUrl);
-      }
-      response.on('data', () => {}); // Consume response data
-    });
-    
-    request.on('error', () => {
-      // If resolution fails, return original URL
-      resolve(shortUrl);
-    });
-    
-    request.setTimeout(5000, () => {
-      request.destroy();
-      resolve(shortUrl);
-    });
-  });
-}
 
 // Initialize yt-dlp with the latest version
 async function initYtDlp() {
@@ -83,21 +41,7 @@ const commonArgs = [
   "--ignore-errors",
 ];
 
-// TikTok-specific arguments with anti-detection measures
-const tiktokArgs = [
-  "--no-check-certificates",
-  "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-  "--referer", "https://www.tiktok.com/",
-  "--force-ipv4",
-  "--no-playlist",
-  "--no-warnings",
-  "--ignore-errors",
-  "--socket-timeout", "30",
-  "--extractor-args", "tiktok:api_hostname=api16-core.tiktok.com,api22-core.tiktok.com",
-  "--add-header", "Accept-Language: en-US,en;q=0.9",
-  "--add-header", "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
-  "--sleep-interval", "2",
-];
+// TikTok arguments removed
 
 export async function registerRoutes(
   httpServer: Server,
@@ -110,27 +54,15 @@ export async function registerRoutes(
   app.get("/api/health", async (req, res) => {
     try {
       const youtubeTestUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
-      const tiktokTestUrl = "https://www.tiktok.com/@tiktok/video/7245432595819691268";
       
       let youtubeStatus = "down";
-      let tiktokStatus = "down";
       
       // Test YouTube
       try {
-        const startYT = Date.now();
         await ytDlp.getVideoInfo([youtubeTestUrl, ...commonArgs]);
         youtubeStatus = "up";
       } catch (e) {
         youtubeStatus = "down";
-      }
-      
-      // Test TikTok
-      try {
-        const startTT = Date.now();
-        await ytDlp.getVideoInfo([tiktokTestUrl, ...tiktokArgs]);
-        tiktokStatus = "up";
-      } catch (e) {
-        tiktokStatus = "down";
       }
       
       res.json({
@@ -141,12 +73,6 @@ export async function registerRoutes(
             status: youtubeStatus,
             path: "/api/youtube/info",
             available: youtubeStatus === "up"
-          },
-          tiktok: {
-            status: tiktokStatus,
-            path: "/api/tiktok/info",
-            note: "TikTok downloads now available via local yt-dlp",
-            available: tiktokStatus === "up"
           }
         }
       });
@@ -256,93 +182,6 @@ export async function registerRoutes(
     } catch (err: any) {
       console.error('YouTube API error:', err);
       res.status(400).json({ success: false, message: err.message || "Failed to process request" });
-    }
-  });
-
-  // TikTok Endpoints - Using local yt-dlp
-  app.get(api.tiktok.info.path, async (req, res) => {
-    try {
-      const rawUrl = req.query.url as string;
-      const type = req.query.type as string; // 'info', 'video', 'audio'
-      
-      if (!rawUrl) return res.status(400).json({ message: "URL is required" });
-      
-      let url = rawUrl;
-      try {
-        const urlObj = new URL(rawUrl);
-        // Handle TikTok short URLs by resolving redirects
-        if (urlObj.hostname === 'vt.tiktok.com' || urlObj.hostname === 'www.vt.tiktok.com') {
-          url = await resolveTikTokUrl(rawUrl);
-        }
-      } catch (e) {}
-
-      // Resolve short URLs first
-      if (url.includes('vt.tiktok.com')) {
-        url = await resolveTikTokUrl(url);
-      }
-
-      if (type === 'video' || type === 'audio') {
-        const info: any = await ytDlp.getVideoInfo([url, ...tiktokArgs]);
-        const videoTitle = info.title || "tiktok_video";
-        const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
-
-        if (type === 'video') {
-          res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
-          res.setHeader('Content-Type', 'video/mp4');
-          const stream = ytDlp.execStream([
-            url,
-            "-f", "bestvideo+bestaudio/best",
-            ...tiktokArgs
-          ]);
-          stream.on('error', (err: any) => {
-            console.error('yt-dlp tiktok video error:', err);
-            if (!res.headersSent) res.status(500).json({ success: false, message: "Failed to download TikTok video. Try again later." });
-          });
-          return stream.pipe(res);
-        }
-
-        res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
-        res.setHeader('Content-Type', 'audio/mpeg');
-        const stream = ytDlp.execStream([
-          url,
-          "-f", "bestaudio/best",
-          "--extract-audio",
-          "--audio-format", "mp3",
-          "--audio-quality", "0",
-          "-o", "-",
-          ...tiktokArgs
-        ]);
-        stream.on('error', (err: any) => {
-          console.error('yt-dlp tiktok audio error:', err);
-          if (!res.headersSent) res.status(500).json({ success: false, message: "Failed to download TikTok audio. Try again later." });
-        });
-        return stream.pipe(res);
-      }
-
-      const info: any = await ytDlp.getVideoInfo([url, ...tiktokArgs]);
-      res.json({
-        success: true,
-        data: {
-          title: info.title || "TikTok Video",
-          videoId: info.id || "unknown",
-          duration: info.duration || 0,
-          thumbnail: info.thumbnail || (info.thumbnails && info.thumbnails[0]?.url) || "",
-          author: info.uploader || info.uploader_id || "",
-          likes: info.like_count || 0,
-          comments: info.comment_count || 0,
-          shares: info.repost_count || 0,
-          downloadUrl: {
-            video: `${req.protocol}://${req.get('host')}/api/tiktok/info?url=${encodeURIComponent(url)}&type=video`,
-            audio: `${req.protocol}://${req.get('host')}/api/tiktok/info?url=${encodeURIComponent(url)}&type=audio`
-          }
-        }
-      });
-    } catch (err: any) {
-      console.error('TikTok API error:', err);
-      res.status(400).json({ 
-        success: false, 
-        message: "Unable to process TikTok URL. Error: " + (err.message || "Unknown error") 
-      });
     }
   });
 

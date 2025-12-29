@@ -17,7 +17,6 @@ export default function Docs() {
   const [error, setError] = useState("");
   const [downloadingType, setDownloadingType] = useState<"video" | "audio" | null>(null);
   const [downloadStatus, setDownloadStatus] = useState<{ status: string; type: string } | null>(null);
-  const [platform, setPlatform] = useState<"youtube" | "tiktok">("youtube");
   const [healthStatus, setHealthStatus] = useState<any>(null);
   const { toast } = useToast();
 
@@ -59,16 +58,7 @@ export default function Docs() {
     setError("");
     const startTime = performance.now();
     try {
-      // Auto-detect platform from URL if not explicitly set
-      let detectedPlatform = platform;
-      const urlLower = testUrl.toLowerCase();
-      if (urlLower.includes('tiktok.com') || urlLower.includes('vt.tiktok.com')) {
-        detectedPlatform = 'tiktok';
-      } else if (urlLower.includes('youtube.com') || urlLower.includes('youtu.be')) {
-        detectedPlatform = 'youtube';
-      }
-      
-      const endpoint = detectedPlatform === "youtube" ? "/api/youtube/info" : "/api/tiktok/info";
+      const endpoint = "/api/youtube/info";
       const response = await fetch(`${endpoint}?url=${encodeURIComponent(testUrl)}`);
       const endTime = performance.now();
       if (!response.ok) throw new Error("Failed to fetch");
@@ -93,17 +83,8 @@ export default function Docs() {
     setDownloadingType(type);
     setDownloadStatus({ status: "ok", type });
     try {
-      // Auto-detect platform from URL
-      let detectedPlatform = platform;
-      const urlLower = testUrl.toLowerCase();
-      if (urlLower.includes('tiktok.com') || urlLower.includes('vt.tiktok.com')) {
-        detectedPlatform = 'tiktok';
-      } else if (urlLower.includes('youtube.com') || urlLower.includes('youtu.be')) {
-        detectedPlatform = 'youtube';
-      }
-      
       // Use direct window.open or a hidden anchor with direct URL to avoid blob issues and potential URL parsing errors in frontend
-      const endpoint = detectedPlatform === "youtube" ? "/api/youtube/info" : "/api/tiktok/info";
+      const endpoint = "/api/youtube/info";
       const downloadUrl = `${endpoint}?url=${encodeURIComponent(testUrl)}&type=${type}`;
       window.location.href = downloadUrl;
       
@@ -155,10 +136,6 @@ export default function Docs() {
                   <Circle className={`w-2 h-2 ${healthStatus.endpoints?.youtube?.available ? 'fill-green-500 text-green-500' : 'fill-red-500 text-red-500'}`} />
                   <span>YT</span>
                 </div>
-                <div className="flex items-center gap-1 px-2 py-1 rounded bg-secondary/30 text-xs">
-                  <Circle className={`w-2 h-2 ${healthStatus.endpoints?.tiktok?.available ? 'fill-green-500 text-green-500' : 'fill-red-500 text-red-500'}`} />
-                  <span>TT</span>
-                </div>
               </div>
             )}
             <button
@@ -184,10 +161,6 @@ export default function Docs() {
             <div className="flex items-center gap-1">
               <Circle className={`w-2 h-2 ${healthStatus.endpoints?.youtube?.available ? 'fill-green-500 text-green-500' : 'fill-red-500 text-red-500'}`} />
               <span className="text-muted-foreground">YouTube: <span className={healthStatus.endpoints?.youtube?.available ? 'text-green-500' : 'text-red-500'}>{healthStatus.endpoints?.youtube?.status}</span></span>
-            </div>
-            <div className="flex items-center gap-1">
-              <Circle className={`w-2 h-2 ${healthStatus.endpoints?.tiktok?.available ? 'fill-green-500 text-green-500' : 'fill-yellow-500 text-yellow-500'}`} />
-              <span className="text-muted-foreground">TikTok: <span className={healthStatus.endpoints?.tiktok?.available ? 'text-green-500' : 'text-yellow-500'}>{healthStatus.endpoints?.tiktok?.status}</span></span>
             </div>
           </div>
         )}
@@ -283,26 +256,6 @@ export default function Docs() {
                 <h3 className="text-lg font-bold mb-4">Get Video Info & Download</h3>
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-semibold text-muted-foreground block mb-2">PLATFORM</label>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => setPlatform("youtube")}
-                        className={`flex-1 px-3 py-2 rounded font-semibold text-sm transition-colors ${platform === "youtube" ? "bg-primary text-primary-foreground" : "bg-muted/30 text-foreground hover:bg-muted/50"}`}
-                        data-testid="button-platform-youtube"
-                      >
-                        YouTube
-                      </button>
-                      <button
-                        onClick={() => setPlatform("tiktok")}
-                        className={`flex-1 px-3 py-2 rounded font-semibold text-sm transition-colors ${platform === "tiktok" ? "bg-primary text-primary-foreground" : "bg-muted/30 text-foreground hover:bg-muted/50"}`}
-                        data-testid="button-platform-tiktok"
-                      >
-                        TikTok
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
                     <label className="text-xs font-semibold text-muted-foreground block mb-2">METHOD</label>
                     <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-accent">
                       GET
@@ -312,9 +265,9 @@ export default function Docs() {
                   <div>
                     <label className="text-xs font-semibold text-muted-foreground block mb-2">ENDPOINT</label>
                     <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-foreground break-all flex items-center justify-between">
-                      <span>{baseUrl}/api/{platform}/info</span>
+                      <span>{baseUrl}/api/youtube/info</span>
                       <button
-                        onClick={() => copyToClipboard(`${baseUrl}/api/${platform}/info`)}
+                        onClick={() => copyToClipboard(`${baseUrl}/api/youtube/info`)}
                         className="p-2 hover:bg-secondary rounded-md transition-colors"
                       >
                         {copiedEndpoint === "endpoint" ? (
@@ -327,17 +280,17 @@ export default function Docs() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-foreground block mb-2">{platform === "youtube" ? "YouTube" : "TikTok"} Video URL *</label>
+                    <label className="text-xs font-semibold text-foreground block mb-2">YouTube Video URL *</label>
                     <Input
                       type="url"
-                      placeholder={platform === "youtube" ? "https://www.youtube.com/watch?v=dQw4w9WgXcQ" : "https://www.tiktok.com/@user/video/1234567890"}
+                      placeholder="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
                       value={testUrl}
                       onChange={(e) => {
                         setTestUrl(e.target.value);
                         setError("");
                       }}
                       className="bg-muted/30"
-                      data-testid={`input-${platform}-url`}
+                      data-testid="input-youtube-url"
                     />
                   </div>
 
