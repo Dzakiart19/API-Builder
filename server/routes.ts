@@ -70,7 +70,8 @@ export async function registerRoutes(
       if (type === 'video') {
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
         res.setHeader('Content-Type', 'video/mp4');
-        const stream = await play.stream(url); // Use default quality
+        // Passing the URL string directly instead of quality object to avoid play-dl internal URL validation issues
+        const stream = await play.stream(url); 
         stream.stream.on('error', (err) => {
           console.error('Stream error:', err);
           if (!res.headersSent) {
@@ -83,7 +84,8 @@ export async function registerRoutes(
       if (type === 'audio') {
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
         res.setHeader('Content-Type', 'audio/mpeg');
-        const stream = await play.stream(url, { quality: 0 }); // Use 0 for highest audio
+        // Removing the quality option as it seems to cause issues in some play-dl versions when combined with certain URLs
+        const stream = await play.stream(url); 
         if (!stream || !stream.stream) {
           throw new Error("Failed to create audio stream");
         }
