@@ -395,44 +395,52 @@ export default function Docs() {
                       )}
 
                       {/* Download Buttons */}
-                      <div className="flex flex-col sm:flex-row gap-3">
-                        <Button
-                          onClick={() => handleDownload("video")}
-                          disabled={downloadingType !== null}
-                          className="flex-1 bg-accent/90 hover:bg-accent text-accent-foreground"
-                          data-testid="button-download-mp4"
-                        >
-                          {downloadingType === "video" ? (
-                            <>
-                              <Loader className="w-4 h-4 animate-spin mr-2" />
-                              Downloading MP4...
-                            </>
-                          ) : (
-                            <>
-                              <Download className="w-4 h-4 mr-2" />
-                              Download MP4
-                            </>
-                          )}
-                        </Button>
-                        <Button
-                          onClick={() => handleDownload("audio")}
-                          disabled={downloadingType !== null}
-                          className="flex-1 bg-accent/90 hover:bg-accent text-accent-foreground"
-                          data-testid="button-download-mp3"
-                        >
-                          {downloadingType === "audio" ? (
-                            <>
-                              <Loader className="w-4 h-4 animate-spin mr-2" />
-                              Downloading MP3...
-                            </>
-                          ) : (
-                            <>
-                              <Download className="w-4 h-4 mr-2" />
-                              Download MP3
-                            </>
-                          )}
-                        </Button>
-                      </div>
+                      {platform === "youtube" ? (
+                        <div className="flex flex-col sm:flex-row gap-3">
+                          <Button
+                            onClick={() => handleDownload("video")}
+                            disabled={downloadingType !== null}
+                            className="flex-1 bg-accent/90 hover:bg-accent text-accent-foreground"
+                            data-testid="button-download-mp4"
+                          >
+                            {downloadingType === "video" ? (
+                              <>
+                                <Loader className="w-4 h-4 animate-spin mr-2" />
+                                Downloading MP4...
+                              </>
+                            ) : (
+                              <>
+                                <Download className="w-4 h-4 mr-2" />
+                                Download MP4
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            onClick={() => handleDownload("audio")}
+                            disabled={downloadingType !== null}
+                            className="flex-1 bg-accent/90 hover:bg-accent text-accent-foreground"
+                            data-testid="button-download-mp3"
+                          >
+                            {downloadingType === "audio" ? (
+                              <>
+                                <Loader className="w-4 h-4 animate-spin mr-2" />
+                                Downloading MP3...
+                              </>
+                            ) : (
+                              <>
+                                <Download className="w-4 h-4 mr-2" />
+                                Download MP3
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+                          <p className="text-sm text-yellow-600 dark:text-yellow-400">
+                            <span className="font-semibold">Note:</span> TikTok downloads are not available due to platform security restrictions. TikTok uses strong anti-bot measures that prevent automated downloads. Please download directly from the TikTok app.
+                          </p>
+                        </div>
+                      )}
 
                       {/* Raw JSON Response */}
                       <div className="pt-4 border-t border-border">

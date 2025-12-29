@@ -228,41 +228,49 @@ export async function registerRoutes(
       } catch (e) {}
 
       if (type === 'video' || type === 'audio') {
-        const info: any = await ytDlp.getVideoInfo([url, ...tiktokArgs]);
-        const videoTitle = info.title || "tiktok";
-        const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
+        try {
+          const info: any = await ytDlp.getVideoInfo([url, ...tiktokArgs]);
+          const videoTitle = info.title || "tiktok";
+          const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
 
-        if (type === 'video') {
-          res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
-          res.setHeader('Content-Type', 'video/mp4');
+          if (type === 'video') {
+            res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
+            res.setHeader('Content-Type', 'video/mp4');
+            const stream = ytDlp.execStream([
+              url,
+              "-f", "best[ext=mp4]/best",
+              ...tiktokArgs
+            ]);
+            stream.on('error', (err: any) => {
+              console.error('yt-dlp tiktok video error:', err);
+              if (!res.headersSent) res.status(500).json({ success: false, message: "TikTok download failed. Try again later." });
+            });
+            return stream.pipe(res);
+          }
+
+          res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
+          res.setHeader('Content-Type', 'audio/mpeg');
           const stream = ytDlp.execStream([
             url,
-            "-f", "best[ext=mp4]/best",
+            "-f", "bestaudio/best",
+            "--extract-audio",
+            "--audio-format", "mp3",
+            "--audio-quality", "0",
+            "-o", "-",
             ...tiktokArgs
           ]);
           stream.on('error', (err: any) => {
-            console.error('yt-dlp tiktok video error:', err);
+            console.error('yt-dlp tiktok audio error:', err);
             if (!res.headersSent) res.status(500).json({ success: false, message: "TikTok download failed. Try again later." });
           });
           return stream.pipe(res);
+        } catch (downloadErr: any) {
+          console.error('TikTok download error:', downloadErr);
+          return res.status(400).json({ 
+            success: false, 
+            message: "TikTok downloads are currently unavailable due to platform restrictions. TikTok uses strong anti-bot measures that prevent automated downloads. Please download directly from TikTok app or try another video source." 
+          });
         }
-
-        res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
-        res.setHeader('Content-Type', 'audio/mpeg');
-        const stream = ytDlp.execStream([
-          url,
-          "-f", "bestaudio/best",
-          "--extract-audio",
-          "--audio-format", "mp3",
-          "--audio-quality", "0",
-          "-o", "-",
-          ...tiktokArgs
-        ]);
-        stream.on('error', (err: any) => {
-          console.error('yt-dlp tiktok audio error:', err);
-          if (!res.headersSent) res.status(500).json({ success: false, message: "TikTok download failed. Try again later." });
-        });
-        return stream.pipe(res);
       }
 
       try {
