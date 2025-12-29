@@ -1,7 +1,7 @@
 import { CurlTester } from "@/components/CurlTester";
 import { CodeBlock } from "@/components/CodeBlock";
 import { motion } from "framer-motion";
-import { Terminal, Server, Download, Copy, Check, Menu, X, Music, Loader, AlertCircle } from "lucide-react";
+import { Terminal, Server, Download, Copy, Check, Menu, X, Loader, AlertCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -12,18 +12,19 @@ export default function Docs() {
   const [copiedEndpoint, setCopiedEndpoint] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [testUrl, setTestUrl] = useState("");
-  const [testResults, setTestResults] = useState<Record<string, any>>({});
-  const [loading, setLoading] = useState<string | null>(null);
-  const [error, setError] = useState<Record<string, string>>({});
+  const [testResult, setTestResult] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [downloadingType, setDownloadingType] = useState<"video" | "audio" | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     setBaseUrl(window.location.origin);
   }, []);
 
-  const copyToClipboard = (endpoint: string) => {
-    navigator.clipboard.writeText(`${baseUrl}${endpoint}`);
-    setCopiedEndpoint(endpoint);
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedEndpoint("copied");
     setTimeout(() => setCopiedEndpoint(null), 2000);
   };
 
@@ -32,6 +33,65 @@ export default function Docs() {
     visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
   };
 
+  const handleSendRequest = async () => {
+    if (!testUrl.trim()) {
+      setError("URL diperlukan");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    const startTime = performance.now();
+    try {
+      const response = await fetch(`/api/youtube/info?url=${encodeURIComponent(testUrl)}`);
+      const endTime = performance.now();
+      if (!response.ok) throw new Error("Failed to fetch");
+      const data = await response.json();
+      setTestResult({
+        data: data.data || data,
+        status: response.status,
+        time: Math.round(endTime - startTime)
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDownload = async (type: "video" | "audio") => {
+    if (!testUrl.trim()) {
+      setError("URL diperlukan");
+      return;
+    }
+    setDownloadingType(type);
+    try {
+      const response = await fetch(`/api/youtube/info?url=${encodeURIComponent(testUrl)}&type=${type}`);
+      if (!response.ok) throw new Error("Failed to download");
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `video_${Date.now()}.${type === 'video' ? 'mp4' : 'mp3'}`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      a.remove();
+      
+      toast({
+        title: "Berhasil!",
+        description: `File ${type === 'video' ? 'MP4' : 'MP3'} telah diunduh`,
+      });
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : "Download gagal",
+        variant: "destructive"
+      });
+    } finally {
+      setDownloadingType(null);
+    }
+  };
 
   const MenuContent = () => (
     <nav className="space-y-2">
@@ -151,262 +211,18 @@ export default function Docs() {
             </p>
           </section>
 
-
-          {/* Interactive Tester - Get Info */}
+          {/* Interactive Tester - Unified */}
           <section id="interactive-tester" className="mt-16">
             <h2 className="text-2xl md:text-3xl font-bold mb-8 flex items-center gap-2 md:gap-3">
               <Terminal className="w-5 md:w-6 h-5 md:h-6 text-accent flex-shrink-0" />
               Test API Secara Langsung
             </h2>
             
-            {/* Get Video Info Endpoint */}
-            <div className="bg-card border border-border rounded-lg p-6 mb-8 space-y-6">
-              <div>
-                <h3 className="text-lg font-bold mb-4">Get Video Info</h3>
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-xs font-semibold text-muted-foreground block mb-2">METHOD</label>
-                    <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-accent">
-                      GET
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label className="text-xs font-semibold text-muted-foreground block mb-2">ENDPOINT</label>
-                    <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-foreground break-all">
-                      {baseUrl}/api/youtube/info
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-2">YouTube Video URL *</label>
-                    <Input
-                      type="url"
-                      placeholder="https://www.youtube.com/watch?v=..."
-                      value={testUrl}
-                      onChange={(e) => {
-                        setTestUrl(e.target.value);
-                        setError({});
-                      }}
-                      className="bg-muted/30"
-                      data-testid="input-test-url"
-                    />
-                  </div>
-
-                  <Button
-                    onClick={async () => {
-                      if (!testUrl.trim()) {
-                        setError(prev => ({ ...prev, info: "URL diperlukan" }));
-                        return;
-                      }
-                      setLoading("info");
-                      const startTime = performance.now();
-                      try {
-                        const response = await fetch(`/api/youtube/info?url=${encodeURIComponent(testUrl)}`);
-                        const endTime = performance.now();
-                        if (!response.ok) throw new Error("Failed to fetch");
-                        const data = await response.json();
-                        setTestResults(prev => ({ 
-                          ...prev, 
-                          info: {
-                            data: data.data || data,
-                            status: response.status,
-                            time: Math.round(endTime - startTime)
-                          }
-                        }));
-                        setError(prev => ({ ...prev, info: "" }));
-                      } catch (err) {
-                        setError(prev => ({ ...prev, info: err instanceof Error ? err.message : "Error" }));
-                      } finally {
-                        setLoading(null);
-                      }
-                    }}
-                    disabled={loading !== null}
-                    className="w-full bg-primary/90 hover:bg-primary"
-                    data-testid="button-send-info"
-                  >
-                    {loading === "info" ? (
-                      <>
-                        <Loader className="w-4 h-4 animate-spin mr-2" />
-                        Mengirim Request...
-                      </>
-                    ) : (
-                      "Send Request"
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Response */}
-              {(testResults.info || error.info) && (
-                <div className="border-t border-border pt-6">
-                  <h4 className="text-sm font-bold text-foreground mb-4">Response</h4>
-                  
-                  {error.info ? (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="flex gap-3 p-4 rounded-lg bg-red-500/10 border border-red-500/20"
-                      data-testid="error-info"
-                    >
-                      <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                      <p className="text-sm text-red-600 dark:text-red-400">{error.info}</p>
-                    </motion.div>
-                  ) : testResults.info ? (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="space-y-3"
-                      data-testid="result-info"
-                    >
-                      <div className="flex gap-4 text-xs text-muted-foreground">
-                        <span>Status: <span className="font-semibold text-foreground">{testResults.info.status}</span></span>
-                        <span>Time: <span className="font-semibold text-foreground">{testResults.info.time}ms</span></span>
-                      </div>
-                      <CodeBlock
-                        code={JSON.stringify(testResults.info.data, null, 2)}
-                        label="JSON"
-                        language="json"
-                      />
-                    </motion.div>
-                  ) : null}
-                </div>
-              )}
-            </div>
-
-            {/* Download Video Endpoint */}
-            <div className="bg-card border border-border rounded-lg p-6 mb-8 space-y-6">
-              <div>
-                <h3 className="text-lg font-bold mb-4">Download Video (MP4)</h3>
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-xs font-semibold text-muted-foreground block mb-2">METHOD</label>
-                    <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-accent">
-                      GET
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label className="text-xs font-semibold text-muted-foreground block mb-2">ENDPOINT</label>
-                    <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-foreground break-all">
-                      {baseUrl}/api/youtube/download-video
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-foreground block mb-2">YouTube Video URL *</label>
-                    <Input
-                      type="url"
-                      placeholder="https://www.youtube.com/watch?v=..."
-                      value={testUrl}
-                      onChange={(e) => {
-                        setTestUrl(e.target.value);
-                        setError({});
-                      }}
-                      className="bg-muted/30"
-                      data-testid="input-video-url"
-                    />
-                  </div>
-
-                  <Button
-                    onClick={async () => {
-                      if (!testUrl.trim()) {
-                        setError(prev => ({ ...prev, video: "URL diperlukan" }));
-                        return;
-                      }
-                      setLoading("video");
-                      const startTime = performance.now();
-                      try {
-                        const response = await fetch(`/api/youtube/info?url=${encodeURIComponent(testUrl)}&type=video`);
-                        const endTime = performance.now();
-                        if (!response.ok) throw new Error("Failed to download");
-                        
-                        // Download file
-                        const blob = await response.blob();
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement("a");
-                        a.href = url;
-                        a.download = `video_${Date.now()}.mp4`;
-                        document.body.appendChild(a);
-                        a.click();
-                        window.URL.revokeObjectURL(url);
-                        a.remove();
-
-                        setTestResults(prev => ({ 
-                          ...prev, 
-                          video: {
-                            status: "Downloaded Successfully",
-                            message: "File video.mp4 telah diunduh",
-                            size: `${(blob.size / 1024 / 1024).toFixed(2)} MB`,
-                            time: Math.round(endTime - startTime)
-                          }
-                        }));
-                        setError(prev => ({ ...prev, video: "" }));
-                      } catch (err) {
-                        setError(prev => ({ ...prev, video: err instanceof Error ? err.message : "Error" }));
-                      } finally {
-                        setLoading(null);
-                      }
-                    }}
-                    disabled={loading !== null}
-                    className="w-full bg-primary/90 hover:bg-primary"
-                    data-testid="button-send-video"
-                  >
-                    {loading === "video" ? (
-                      <>
-                        <Loader className="w-4 h-4 animate-spin mr-2" />
-                        Mengirim Request...
-                      </>
-                    ) : (
-                      "Send Request"
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Response */}
-              {(testResults.video || error.video) && (
-                <div className="border-t border-border pt-6">
-                  <h4 className="text-sm font-bold text-foreground mb-4">Response</h4>
-                  
-                  {error.video ? (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="flex gap-3 p-4 rounded-lg bg-red-500/10 border border-red-500/20"
-                      data-testid="error-video"
-                    >
-                      <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                      <p className="text-sm text-red-600 dark:text-red-400">{error.video}</p>
-                    </motion.div>
-                  ) : testResults.video ? (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="space-y-3"
-                      data-testid="result-video"
-                    >
-                      <div className="flex gap-4 text-xs text-muted-foreground flex-wrap">
-                        <span>Status: <span className="font-semibold text-foreground">200</span></span>
-                        <span>Time: <span className="font-semibold text-foreground">{testResults.video.time}ms</span></span>
-                        <span>Size: <span className="font-semibold text-foreground">{testResults.video.size}</span></span>
-                      </div>
-                      <CodeBlock
-                        code={JSON.stringify(testResults.video, null, 2)}
-                        label="JSON"
-                        language="json"
-                      />
-                    </motion.div>
-                  ) : null}
-                </div>
-              )}
-            </div>
-
-            {/* Download Audio Endpoint */}
             <div className="bg-card border border-border rounded-lg p-6 space-y-6">
+              {/* Request Form */}
               <div>
-                <h3 className="text-lg font-bold mb-4">Download Audio (MP3)</h3>
-                <div className="space-y-3">
+                <h3 className="text-lg font-bold mb-4">Get Video Info & Download</h3>
+                <div className="space-y-4">
                   <div>
                     <label className="text-xs font-semibold text-muted-foreground block mb-2">METHOD</label>
                     <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-accent">
@@ -416,8 +232,18 @@ export default function Docs() {
                   
                   <div>
                     <label className="text-xs font-semibold text-muted-foreground block mb-2">ENDPOINT</label>
-                    <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-foreground break-all">
-                      {baseUrl}/api/youtube/download-audio
+                    <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-foreground break-all flex items-center justify-between">
+                      <span>{baseUrl}/api/youtube/info</span>
+                      <button
+                        onClick={() => copyToClipboard(`${baseUrl}/api/youtube/info`)}
+                        className="p-2 hover:bg-secondary rounded-md transition-colors"
+                      >
+                        {copiedEndpoint === "endpoint" ? (
+                          <Check className="w-4 h-4 text-green-400" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
+                      </button>
                     </div>
                   </div>
 
@@ -425,65 +251,27 @@ export default function Docs() {
                     <label className="text-xs font-semibold text-foreground block mb-2">YouTube Video URL *</label>
                     <Input
                       type="url"
-                      placeholder="https://www.youtube.com/watch?v=..."
+                      placeholder="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
                       value={testUrl}
                       onChange={(e) => {
                         setTestUrl(e.target.value);
-                        setError({});
+                        setError("");
                       }}
                       className="bg-muted/30"
-                      data-testid="input-audio-url"
+                      data-testid="input-youtube-url"
                     />
                   </div>
 
                   <Button
-                    onClick={async () => {
-                      if (!testUrl.trim()) {
-                        setError(prev => ({ ...prev, audio: "URL diperlukan" }));
-                        return;
-                      }
-                      setLoading("audio");
-                      const startTime = performance.now();
-                      try {
-                        const response = await fetch(`/api/youtube/info?url=${encodeURIComponent(testUrl)}&type=audio`);
-                        const endTime = performance.now();
-                        if (!response.ok) throw new Error("Failed to download");
-                        
-                        // Download file
-                        const blob = await response.blob();
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement("a");
-                        a.href = url;
-                        a.download = `audio_${Date.now()}.mp3`;
-                        document.body.appendChild(a);
-                        a.click();
-                        window.URL.revokeObjectURL(url);
-                        a.remove();
-
-                        setTestResults(prev => ({ 
-                          ...prev, 
-                          audio: {
-                            status: "Downloaded Successfully",
-                            message: "File audio.mp3 telah diunduh",
-                            size: `${(blob.size / 1024 / 1024).toFixed(2)} MB`,
-                            time: Math.round(endTime - startTime)
-                          }
-                        }));
-                        setError(prev => ({ ...prev, audio: "" }));
-                      } catch (err) {
-                        setError(prev => ({ ...prev, audio: err instanceof Error ? err.message : "Error" }));
-                      } finally {
-                        setLoading(null);
-                      }
-                    }}
-                    disabled={loading !== null}
+                    onClick={handleSendRequest}
+                    disabled={loading || downloadingType !== null}
                     className="w-full bg-primary/90 hover:bg-primary"
-                    data-testid="button-send-audio"
+                    data-testid="button-send-request"
                   >
-                    {loading === "audio" ? (
+                    {loading ? (
                       <>
                         <Loader className="w-4 h-4 animate-spin mr-2" />
-                        Mengirim Request...
+                        Mengambil Info...
                       </>
                     ) : (
                       "Send Request"
@@ -493,45 +281,117 @@ export default function Docs() {
               </div>
 
               {/* Response */}
-              {(testResults.audio || error.audio) && (
+              {(testResult || error) && (
                 <div className="border-t border-border pt-6">
                   <h4 className="text-sm font-bold text-foreground mb-4">Response</h4>
                   
-                  {error.audio ? (
+                  {error ? (
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       className="flex gap-3 p-4 rounded-lg bg-red-500/10 border border-red-500/20"
-                      data-testid="error-audio"
+                      data-testid="error-response"
                     >
                       <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                      <p className="text-sm text-red-600 dark:text-red-400">{error.audio}</p>
+                      <div>
+                        <p className="text-sm font-semibold text-red-600 dark:text-red-400 mb-1">Error</p>
+                        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+                      </div>
                     </motion.div>
-                  ) : testResults.audio ? (
+                  ) : testResult ? (
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="space-y-3"
-                      data-testid="result-audio"
+                      className="space-y-4"
+                      data-testid="response-result"
                     >
+                      {/* Status Info */}
                       <div className="flex gap-4 text-xs text-muted-foreground flex-wrap">
-                        <span>Status: <span className="font-semibold text-foreground">200</span></span>
-                        <span>Time: <span className="font-semibold text-foreground">{testResults.audio.time}ms</span></span>
-                        <span>Size: <span className="font-semibold text-foreground">{testResults.audio.size}</span></span>
+                        <span>Status: <span className="font-semibold text-foreground">{testResult.status}</span></span>
+                        <span>Time: <span className="font-semibold text-foreground">{testResult.time}ms</span></span>
                       </div>
-                      <CodeBlock
-                        code={JSON.stringify(testResults.audio, null, 2)}
-                        label="JSON"
-                        language="json"
-                      />
+
+                      {/* Video Info Display */}
+                      {testResult.data?.title && (
+                        <div className="bg-muted/30 border border-border rounded-lg p-4 space-y-3">
+                          {testResult.data.thumbnail && (
+                            <img 
+                              src={testResult.data.thumbnail} 
+                              alt={testResult.data.title}
+                              className="w-full h-auto rounded-md max-h-48 object-cover"
+                              data-testid="video-thumbnail"
+                            />
+                          )}
+                          <div>
+                            <p className="text-xs text-muted-foreground">Title</p>
+                            <p className="font-semibold text-foreground" data-testid="video-title">{testResult.data.title}</p>
+                          </div>
+                          {testResult.data.duration && (
+                            <div>
+                              <p className="text-xs text-muted-foreground">Duration</p>
+                              <p className="font-semibold text-foreground" data-testid="video-duration">
+                                {Math.floor(testResult.data.duration / 60)}:{String(testResult.data.duration % 60).padStart(2, '0')} minutes
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Download Buttons */}
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <Button
+                          onClick={() => handleDownload("video")}
+                          disabled={downloadingType !== null}
+                          className="flex-1 bg-accent/90 hover:bg-accent text-accent-foreground"
+                          data-testid="button-download-mp4"
+                        >
+                          {downloadingType === "video" ? (
+                            <>
+                              <Loader className="w-4 h-4 animate-spin mr-2" />
+                              Downloading MP4...
+                            </>
+                          ) : (
+                            <>
+                              <Download className="w-4 h-4 mr-2" />
+                              Download MP4
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          onClick={() => handleDownload("audio")}
+                          disabled={downloadingType !== null}
+                          className="flex-1 bg-accent/90 hover:bg-accent text-accent-foreground"
+                          data-testid="button-download-mp3"
+                        >
+                          {downloadingType === "audio" ? (
+                            <>
+                              <Loader className="w-4 h-4 animate-spin mr-2" />
+                              Downloading MP3...
+                            </>
+                          ) : (
+                            <>
+                              <Download className="w-4 h-4 mr-2" />
+                              Download MP3
+                            </>
+                          )}
+                        </Button>
+                      </div>
+
+                      {/* Raw JSON Response */}
+                      <div className="pt-4 border-t border-border">
+                        <p className="text-xs font-semibold text-muted-foreground mb-3">Raw JSON Response</p>
+                        <CodeBlock
+                          code={JSON.stringify(testResult.data, null, 2)}
+                          label="JSON"
+                          language="json"
+                        />
+                      </div>
                     </motion.div>
                   ) : null}
                 </div>
               )}
             </div>
           </section>
-
-
         </div>
       </div>
     </div>
