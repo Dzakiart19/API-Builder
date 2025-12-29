@@ -146,7 +146,7 @@ export async function registerRoutes(
           tiktok: {
             status: tiktokStatus,
             path: "/api/tiktok/info",
-            note: "TikTok info only, downloads unavailable due to platform restrictions",
+            note: "TikTok downloads now available via local yt-dlp",
             available: tiktokStatus === "up"
           }
         }
