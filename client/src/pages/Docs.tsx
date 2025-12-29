@@ -1,4 +1,5 @@
 import { EndpointTester } from "@/components/EndpointTester";
+import { TestAllEndpoints } from "@/components/TestAllEndpoints";
 import { CodeBlock } from "@/components/CodeBlock";
 import { motion, AnimatePresence } from "framer-motion";
 import { Terminal, Server, Database, Film, TrendingUp, Copy, Check, Menu, X } from "lucide-react";
@@ -216,6 +217,14 @@ export default function Docs() {
               <Film className="w-5 md:w-6 h-5 md:h-6 text-accent flex-shrink-0" />
               <h2 className="text-2xl md:text-3xl font-bold">Endpoints</h2>
             </div>
+
+            {/* Test All Endpoints */}
+            {baseUrl && (
+              <div className="mb-12 bg-card/50 border border-border/50 rounded-lg p-6">
+                <h3 className="text-lg font-semibold mb-4">Test All Endpoints at Once</h3>
+                <TestAllEndpoints baseUrl={baseUrl} endpoints={endpoints} />
+              </div>
+            )}
             
             <div className="space-y-4 md:space-y-6">
               {endpoints.map((endpoint, idx) => (
