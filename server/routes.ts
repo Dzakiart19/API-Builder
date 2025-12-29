@@ -47,13 +47,20 @@ export async function registerRoutes(
       try {
         const urlObj = new URL(rawUrl);
         // Special handling for youtu.be short URLs
-        if (urlObj.hostname === 'youtu.be') {
-          url = `https://www.youtube.com/watch?v=${urlObj.pathname.substring(1)}`;
+        if (urlObj.hostname === 'youtu.be' || urlObj.hostname === 'www.youtu.be') {
+          const videoId = urlObj.pathname.substring(1).split('&')[0].split('?')[0];
+          url = `https://www.youtube.com/watch?v=${videoId}`;
+        } else if (urlObj.hostname.includes('youtube.com')) {
+          const videoId = urlObj.searchParams.get('v');
+          if (videoId) {
+            url = `https://www.youtube.com/watch?v=${videoId}`;
+          }
         }
       } catch (e) {
         // If not a valid URL, play.video_info might still handle it or throw
       }
 
+      console.log(`Processing YouTube URL: ${url}`);
       const info = await play.video_info(url);
       const videoTitle = info.video_details?.title || "video";
       const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
@@ -77,6 +84,9 @@ export async function registerRoutes(
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
         res.setHeader('Content-Type', 'audio/mpeg');
         const stream = await play.stream(url, { quality: 0 }); // Use 0 for highest audio
+        if (!stream || !stream.stream) {
+          throw new Error("Failed to create audio stream");
+        }
         return ffmpeg(stream.stream)
           .format('mp3')
           .on('error', (err) => {
