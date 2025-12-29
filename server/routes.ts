@@ -107,6 +107,59 @@ export async function registerRoutes(
   // Initialize yt-dlp
   await initYtDlp();
 
+  // Health Check Endpoint
+  app.get("/api/health", async (req, res) => {
+    try {
+      const youtubeTestUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+      const tiktokTestUrl = "https://www.tiktok.com/@tiktok/video/7245432595819691268";
+      
+      let youtubeStatus = "down";
+      let tiktokStatus = "down";
+      
+      // Test YouTube
+      try {
+        const startYT = Date.now();
+        await ytDlp.getVideoInfo([youtubeTestUrl, ...commonArgs]);
+        youtubeStatus = "up";
+      } catch (e) {
+        youtubeStatus = "down";
+      }
+      
+      // Test TikTok
+      try {
+        const startTT = Date.now();
+        await ytDlp.getVideoInfo([tiktokTestUrl, ...tiktokArgs]);
+        tiktokStatus = "up";
+      } catch (e) {
+        tiktokStatus = "down";
+      }
+      
+      res.json({
+        status: youtubeStatus === "up" ? "healthy" : "degraded",
+        timestamp: new Date().toISOString(),
+        endpoints: {
+          youtube: {
+            status: youtubeStatus,
+            path: "/api/youtube/info",
+            available: youtubeStatus === "up"
+          },
+          tiktok: {
+            status: tiktokStatus,
+            path: "/api/tiktok/info",
+            note: "TikTok info only, downloads unavailable due to platform restrictions",
+            available: tiktokStatus === "up"
+          }
+        }
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        status: "error",
+        timestamp: new Date().toISOString(),
+        message: err.message
+      });
+    }
+  });
+
   // Public Messages
   const storage = {
     getPublicMessages: async () => [],

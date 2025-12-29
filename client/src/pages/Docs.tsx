@@ -1,7 +1,7 @@
 import { CurlTester } from "@/components/CurlTester";
 import { CodeBlock } from "@/components/CodeBlock";
 import { motion } from "framer-motion";
-import { Terminal, Server, Download, Copy, Check, Menu, X, Loader, AlertCircle } from "lucide-react";
+import { Terminal, Server, Download, Copy, Check, Menu, X, Loader, AlertCircle, Circle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -18,10 +18,25 @@ export default function Docs() {
   const [downloadingType, setDownloadingType] = useState<"video" | "audio" | null>(null);
   const [downloadStatus, setDownloadStatus] = useState<{ status: string; type: string } | null>(null);
   const [platform, setPlatform] = useState<"youtube" | "tiktok">("youtube");
+  const [healthStatus, setHealthStatus] = useState<any>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     setBaseUrl(window.location.origin);
+    // Fetch health status
+    const fetchHealth = async () => {
+      try {
+        const response = await fetch("/api/health");
+        const data = await response.json();
+        setHealthStatus(data);
+      } catch (err) {
+        console.error("Health check failed:", err);
+      }
+    };
+    fetchHealth();
+    // Refresh every 30 seconds
+    const interval = setInterval(fetchHealth, 30000);
+    return () => clearInterval(interval);
   }, []);
 
   const copyToClipboard = (text: string) => {
@@ -133,20 +148,47 @@ export default function Docs() {
             <Download className="w-5 h-5 text-primary" />
             YouTube Downloader API
           </h1>
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 hover:bg-secondary rounded-md transition-colors"
-          >
-            {mobileMenuOpen ? (
-              <X className="w-5 h-5" />
-            ) : (
-              <Menu className="w-5 h-5" />
+          <div className="flex items-center gap-2">
+            {healthStatus && (
+              <div className="flex gap-1">
+                <div className="flex items-center gap-1 px-2 py-1 rounded bg-secondary/30 text-xs">
+                  <Circle className={`w-2 h-2 ${healthStatus.endpoints?.youtube?.available ? 'fill-green-500 text-green-500' : 'fill-red-500 text-red-500'}`} />
+                  <span>YT</span>
+                </div>
+                <div className="flex items-center gap-1 px-2 py-1 rounded bg-secondary/30 text-xs">
+                  <Circle className={`w-2 h-2 ${healthStatus.endpoints?.tiktok?.available ? 'fill-green-500 text-green-500' : 'fill-red-500 text-red-500'}`} />
+                  <span>TT</span>
+                </div>
+              </div>
             )}
-          </button>
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 hover:bg-secondary rounded-md transition-colors"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5" />
+              ) : (
+                <Menu className="w-5 h-5" />
+              )}
+            </button>
+          </div>
         </div>
         {mobileMenuOpen && (
           <div className="border-t border-border/40 px-4 py-4 bg-card/50">
             <MenuContent />
+          </div>
+        )}
+        {/* API Status Row */}
+        {healthStatus && (
+          <div className="px-4 py-2 bg-background/50 border-t border-border/20 text-xs flex gap-4">
+            <div className="flex items-center gap-1">
+              <Circle className={`w-2 h-2 ${healthStatus.endpoints?.youtube?.available ? 'fill-green-500 text-green-500' : 'fill-red-500 text-red-500'}`} />
+              <span className="text-muted-foreground">YouTube: <span className={healthStatus.endpoints?.youtube?.available ? 'text-green-500' : 'text-red-500'}>{healthStatus.endpoints?.youtube?.status}</span></span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Circle className={`w-2 h-2 ${healthStatus.endpoints?.tiktok?.available ? 'fill-green-500 text-green-500' : 'fill-yellow-500 text-yellow-500'}`} />
+              <span className="text-muted-foreground">TikTok: <span className={healthStatus.endpoints?.tiktok?.available ? 'text-green-500' : 'text-yellow-500'}>{healthStatus.endpoints?.tiktok?.status}</span></span>
+            </div>
           </div>
         )}
       </div>
