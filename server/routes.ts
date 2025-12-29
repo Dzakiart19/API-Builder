@@ -85,14 +85,14 @@ export async function registerRoutes(
         ]).pipe(res);
       }
 
-      const info = await play.video_info(url);
+      const info: any = await ytDlp.getVideoInfo(url);
       res.json({
         success: true,
         data: {
-          title: info.video_details.title,
-          videoId: info.video_details.id,
-          duration: info.video_details.durationInSec,
-          thumbnail: info.video_details.thumbnails?.[0]?.url || "",
+          title: info.title,
+          videoId: info.id,
+          duration: info.duration,
+          thumbnail: info.thumbnail || "",
           downloadUrl: {
             video: `${req.protocol}://${req.get('host')}/api/youtube/info?url=${encodeURIComponent(url)}&type=video`,
             audio: `${req.protocol}://${req.get('host')}/api/youtube/info?url=${encodeURIComponent(url)}&type=audio`
