@@ -23,9 +23,7 @@ async function resolveTikTokUrl(shortUrl: string): Promise<string> {
     const request = protocol.get(shortUrl, { 
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-      },
-      followRedirects: false,
-      maxRedirects: 0 
+      }
     }, (response) => {
       if (response.statusCode === 301 || response.statusCode === 302) {
         const location = response.headers.location;
@@ -96,8 +94,9 @@ const tiktokArgs = [
   "--ignore-errors",
   "--socket-timeout", "30",
   "--extractor-args", "tiktok:api_hostname=api16-core.tiktok.com,api22-core.tiktok.com",
-  "--sleep-interval", "1",
-  "--http-chunk-size", "1048576",
+  "--add-header", "Accept-Language: en-US,en;q=0.9",
+  "--add-header", "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+  "--sleep-interval", "2",
 ];
 
 export async function registerRoutes(
