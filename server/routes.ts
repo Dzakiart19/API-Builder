@@ -8,6 +8,10 @@ import fs from "fs";
 
 const YTDlpWrap = (YTDlpWrapModule as any).default || YTDlpWrapModule;
 
+// Path to store the yt-dlp binary
+const ytDlpPath = path.join(process.cwd(), "yt-dlp");
+let ytDlp: InstanceType<typeof YTDlpWrap>;
+
 // Initialize yt-dlp with the latest version
 async function initYtDlp() {
   try {
@@ -41,7 +45,7 @@ const commonArgs = [
   "--ignore-errors",
 ];
 
-// TikTok arguments removed
+// YouTube arguments removed
 
 export async function registerRoutes(
   httpServer: Server,
