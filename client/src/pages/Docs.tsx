@@ -17,6 +17,7 @@ export default function Docs() {
   const [error, setError] = useState("");
   const [downloadingType, setDownloadingType] = useState<"video" | "audio" | null>(null);
   const [downloadStatus, setDownloadStatus] = useState<{ status: string; type: string } | null>(null);
+  const [platform, setPlatform] = useState<"youtube" | "tiktok">("youtube");
   const { toast } = useToast();
 
   useEffect(() => {
@@ -43,7 +44,8 @@ export default function Docs() {
     setError("");
     const startTime = performance.now();
     try {
-      const response = await fetch(`/api/youtube/info?url=${encodeURIComponent(testUrl)}`);
+      const endpoint = platform === "youtube" ? "/api/youtube/info" : "/api/tiktok/info";
+      const response = await fetch(`${endpoint}?url=${encodeURIComponent(testUrl)}`);
       const endTime = performance.now();
       if (!response.ok) throw new Error("Failed to fetch");
       const data = await response.json();
@@ -68,7 +70,8 @@ export default function Docs() {
     setDownloadStatus({ status: "ok", type });
     try {
       // Use direct window.open or a hidden anchor with direct URL to avoid blob issues and potential URL parsing errors in frontend
-      const downloadUrl = `/api/youtube/info?url=${encodeURIComponent(testUrl)}&type=${type}`;
+      const endpoint = platform === "youtube" ? "/api/youtube/info" : "/api/tiktok/info";
+      const downloadUrl = `${endpoint}?url=${encodeURIComponent(testUrl)}&type=${type}`;
       window.location.href = downloadUrl;
       
       toast({
@@ -220,6 +223,26 @@ export default function Docs() {
                 <h3 className="text-lg font-bold mb-4">Get Video Info & Download</h3>
                 <div className="space-y-4">
                   <div>
+                    <label className="text-xs font-semibold text-muted-foreground block mb-2">PLATFORM</label>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => setPlatform("youtube")}
+                        className={`flex-1 px-3 py-2 rounded font-semibold text-sm transition-colors ${platform === "youtube" ? "bg-primary text-primary-foreground" : "bg-muted/30 text-foreground hover:bg-muted/50"}`}
+                        data-testid="button-platform-youtube"
+                      >
+                        YouTube
+                      </button>
+                      <button
+                        onClick={() => setPlatform("tiktok")}
+                        className={`flex-1 px-3 py-2 rounded font-semibold text-sm transition-colors ${platform === "tiktok" ? "bg-primary text-primary-foreground" : "bg-muted/30 text-foreground hover:bg-muted/50"}`}
+                        data-testid="button-platform-tiktok"
+                      >
+                        TikTok
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
                     <label className="text-xs font-semibold text-muted-foreground block mb-2">METHOD</label>
                     <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-accent">
                       GET
@@ -229,9 +252,9 @@ export default function Docs() {
                   <div>
                     <label className="text-xs font-semibold text-muted-foreground block mb-2">ENDPOINT</label>
                     <div className="bg-muted/30 border border-border rounded px-3 py-2 font-mono text-sm text-foreground break-all flex items-center justify-between">
-                      <span>{baseUrl}/api/youtube/info</span>
+                      <span>{baseUrl}/api/{platform}/info</span>
                       <button
-                        onClick={() => copyToClipboard(`${baseUrl}/api/youtube/info`)}
+                        onClick={() => copyToClipboard(`${baseUrl}/api/${platform}/info`)}
                         className="p-2 hover:bg-secondary rounded-md transition-colors"
                       >
                         {copiedEndpoint === "endpoint" ? (
@@ -244,17 +267,17 @@ export default function Docs() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-foreground block mb-2">YouTube Video URL *</label>
+                    <label className="text-xs font-semibold text-foreground block mb-2">{platform === "youtube" ? "YouTube" : "TikTok"} Video URL *</label>
                     <Input
                       type="url"
-                      placeholder="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                      placeholder={platform === "youtube" ? "https://www.youtube.com/watch?v=dQw4w9WgXcQ" : "https://www.tiktok.com/@user/video/1234567890"}
                       value={testUrl}
                       onChange={(e) => {
                         setTestUrl(e.target.value);
                         setError("");
                       }}
                       className="bg-muted/30"
-                      data-testid="input-youtube-url"
+                      data-testid={`input-${platform}-url`}
                     />
                   </div>
 
