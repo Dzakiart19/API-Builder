@@ -1,8 +1,7 @@
-import { EndpointTester } from "@/components/EndpointTester";
-import { TestAllEndpoints } from "@/components/TestAllEndpoints";
+import { CurlTester } from "@/components/CurlTester";
 import { CodeBlock } from "@/components/CodeBlock";
 import { motion, AnimatePresence } from "framer-motion";
-import { Terminal, Server, Database, Film, TrendingUp, Copy, Check, Menu, X } from "lucide-react";
+import { Terminal, Server, Database, Film, TrendingUp, Copy, Check, Menu, X, Zap } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -215,51 +214,22 @@ export default function Docs() {
           <section id="endpoints">
             <div className="flex items-center gap-2 md:gap-3 mb-8">
               <Film className="w-5 md:w-6 h-5 md:h-6 text-accent flex-shrink-0" />
-              <h2 className="text-2xl md:text-3xl font-bold">Endpoints</h2>
+              <h2 className="text-2xl md:text-3xl font-bold">cURL Testing - Klik untuk Expand</h2>
             </div>
 
-            {/* Test All Endpoints */}
-            {baseUrl && (
-              <div className="mb-12 bg-card/50 border border-border/50 rounded-lg p-6">
-                <h3 className="text-lg font-semibold mb-4">Test All Endpoints at Once</h3>
-                <TestAllEndpoints baseUrl={baseUrl} endpoints={endpoints} />
-              </div>
-            )}
+            <p className="text-muted-foreground text-sm md:text-base mb-8">
+              Klik pada setiap endpoint untuk melihat cURL command dan test secara langsung. Anda bisa melihat response API dalam format JSON.
+            </p>
             
-            <div className="space-y-4 md:space-y-6">
+            <div className="space-y-3 md:space-y-4">
               {endpoints.map((endpoint, idx) => (
-                <motion.div
+                <CurlTester
                   key={idx}
-                  initial={{ opacity: 0, y: 10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.3, delay: idx * 0.05 }}
-                >
-                  <div className="space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4">
-                      <span className={`px-2.5 py-1 rounded text-xs font-bold border whitespace-nowrap ${
-                        endpoint.method === "GET" ? "bg-blue-500/15 text-blue-400 border-blue-500/20" :
-                        endpoint.method === "POST" ? "bg-green-500/15 text-green-400 border-green-500/20" :
-                        "bg-yellow-500/15 text-yellow-400 border-yellow-500/20"
-                      }`}>
-                        {endpoint.method}
-                      </span>
-                      <code className="text-xs md:text-sm font-mono text-muted-foreground bg-background/50 px-3 py-1 rounded break-all">
-                        {endpoint.path}
-                      </code>
-                    </div>
-                    <p className="text-muted-foreground text-sm md:text-base">
-                      {endpoint.description}
-                    </p>
-                    {baseUrl && (
-                      <EndpointTester 
-                        method={endpoint.method}
-                        path={endpoint.path.split('?')[0]}
-                        baseUrl={baseUrl}
-                      />
-                    )}
-                  </div>
-                </motion.div>
+                  method={endpoint.method}
+                  path={endpoint.path}
+                  baseUrl={baseUrl}
+                  description={endpoint.description}
+                />
               ))}
             </div>
           </section>
