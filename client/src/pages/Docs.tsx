@@ -429,9 +429,38 @@ export default function Docs() {
                         </Button>
                       </div>
 
+                      {/* cURL Display */}
+                      <div className="pt-4 border-t border-border">
+                        <div className="flex items-center justify-between mb-2">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase">cURL Command</p>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              const curl = `curl -X GET "${baseUrl}/api/youtube/info?url=${encodeURIComponent(testUrl)}"`;
+                              navigator.clipboard.writeText(curl);
+                              toast({
+                                title: "Copied!",
+                                description: "cURL command copied to clipboard",
+                              });
+                            }}
+                            className="h-8 text-xs"
+                            data-testid="button-copy-curl"
+                          >
+                            <Copy className="w-3 h-3 mr-1" />
+                            Copy
+                          </Button>
+                        </div>
+                        <div className="bg-black/20 dark:bg-black/40 rounded-md p-3 font-mono text-xs text-foreground/80 break-all border border-border/50">
+                          <code>
+                            curl -X GET "{baseUrl}/api/youtube/info?url={testUrl ? encodeURIComponent(testUrl) : "..."}"
+                          </code>
+                        </div>
+                      </div>
+
                       {/* Raw JSON Response */}
                       <div className="pt-4 border-t border-border">
-                        <p className="text-xs font-semibold text-muted-foreground mb-3">Raw JSON Response</p>
+                        <p className="text-xs font-semibold text-muted-foreground mb-3 uppercase">Raw JSON Response</p>
                         <CodeBlock
                           code={JSON.stringify(testResult.data, null, 2)}
                           label="JSON"
