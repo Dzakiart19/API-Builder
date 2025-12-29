@@ -37,51 +37,36 @@ export async function registerRoutes(
   // YouTube Endpoints
   app.get(api.youtube.info.path, async (req, res) => {
     try {
-      const rawUrl = req.query.url as string;
-      const type = req.query.type as string; // 'info', 'video', 'audio'
-      
-      if (!rawUrl) return res.status(400).json({ message: "URL is required" });
-      
-      // Clean up the URL - handle short URLs and query params
-      let url = rawUrl;
-      try {
-        const urlObj = new URL(rawUrl);
-        // Special handling for youtu.be short URLs
-        if (urlObj.hostname === 'youtu.be' || urlObj.hostname === 'www.youtu.be') {
-          const videoId = urlObj.pathname.substring(1).split('&')[0].split('?')[0];
-          url = `https://www.youtube.com/watch?v=${videoId}`;
-        } else if (urlObj.hostname.includes('youtube.com')) {
-          const videoId = urlObj.searchParams.get('v');
-          if (videoId) {
-            url = `https://www.youtube.com/watch?v=${videoId}`;
-          }
-        }
-      } catch (e) {
-        // If not a valid URL, play.video_info might still handle it or throw
+      const urlParam = req.query.url as string;
+      const type = (req.query.type as string) || "audio";
+
+      if (!urlParam || !urlParam.startsWith("http")) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid or missing YouTube URL"
+        });
       }
 
-      console.log(`Processing YouTube URL: ${url}`);
-      const info = await play.video_info(url);
+      const cleanUrl = decodeURIComponent(urlParam);
+      console.log("Download Request", { url: cleanUrl, type });
+
+      const info = await play.video_info(cleanUrl);
       const videoTitle = info.video_details?.title || "video";
       const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
-      
-      console.log(`YouTube Download Request: URL=${url}, Type=${type}`);
       
       if (type === 'video') {
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
         res.setHeader('Content-Type', 'video/mp4');
-        const videoInfo = await play.video_info(url);
-        const stream = await play.stream_from_info(videoInfo, { quality: 1 });
-        if (!stream || !stream.stream) throw new Error("Failed to create video stream");
+        const stream = await play.stream(cleanUrl);
+        if (!stream || !stream.stream) throw new Error("Stream not available");
         return stream.stream.pipe(res);
       }
       
       if (type === 'audio') {
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
         res.setHeader('Content-Type', 'audio/mpeg');
-        const videoInfo = await play.video_info(url);
-        const stream = await play.stream_from_info(videoInfo, { quality: 0 });
-        if (!stream || !stream.stream) throw new Error("Failed to create audio stream");
+        const stream = await play.stream(cleanUrl, { quality: 1 }); // quality 1 is usually highest audio in play-dl
+        if (!stream || !stream.stream) throw new Error("Stream not available");
         return ffmpeg(stream.stream)
           .format('mp3')
           .on('error', (err) => {
@@ -101,8 +86,8 @@ export async function registerRoutes(
           duration: info.video_details.durationInSec,
           thumbnail: info.video_details.thumbnails?.[0]?.url || "",
           downloadUrl: {
-            video: `${req.protocol}://${req.get('host')}/api/youtube/info?url=${encodeURIComponent(url)}&type=video`,
-            audio: `${req.protocol}://${req.get('host')}/api/youtube/info?url=${encodeURIComponent(url)}&type=audio`
+            video: `${req.protocol}://${req.get('host')}/api/youtube/info?url=${encodeURIComponent(cleanUrl)}&type=video`,
+            audio: `${req.protocol}://${req.get('host')}/api/youtube/info?url=${encodeURIComponent(cleanUrl)}&type=audio`
           }
         }
       });
