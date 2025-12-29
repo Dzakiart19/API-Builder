@@ -37,55 +37,57 @@ export async function registerRoutes(
   // YouTube Endpoints
   app.get(api.youtube.info.path, async (req, res) => {
     try {
-      const url = req.query.url as string;
+      const rawUrl = req.query.url as string;
       const type = req.query.type as string; // 'info', 'video', 'audio'
       
-      if (!url) return res.status(400).json({ message: "URL is required" });
+      if (!rawUrl) return res.status(400).json({ message: "URL is required" });
       
+      // Clean up the URL - handle short URLs and query params
+      let url = rawUrl;
+      try {
+        const urlObj = new URL(rawUrl);
+        // Special handling for youtu.be short URLs
+        if (urlObj.hostname === 'youtu.be') {
+          url = `https://www.youtube.com/watch?v=${urlObj.pathname.substring(1)}`;
+        }
+      } catch (e) {
+        // If not a valid URL, play.video_info might still handle it or throw
+      }
+
       const info = await play.video_info(url);
-      const videoTitle = info.video_details.title;
+      const videoTitle = info.video_details?.title || "video";
       const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
-
-      // Log the request
+      
       console.log(`YouTube Download Request: URL=${url}, Type=${type}`);
-
-      // If requesting download, stream the file
+      
       if (type === 'video') {
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
         res.setHeader('Content-Type', 'video/mp4');
-        try {
-          const stream = await play.stream(url, { quality: 18 });
-          return stream.pipe(res);
-        } catch (err) {
+        const stream = await play.stream(url); // Use default quality
+        stream.stream.on('error', (err) => {
+          console.error('Stream error:', err);
           if (!res.headersSent) {
-            res.status(400).json({ message: err instanceof Error ? err.message : "Download failed" });
+            res.status(500).json({ message: "Download failed" });
           }
-        }
-        return;
+        });
+        return stream.stream.pipe(res);
       }
       
       if (type === 'audio') {
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
         res.setHeader('Content-Type', 'audio/mpeg');
-        try {
-          const stream = await play.stream(url, { quality: 'highestaudio' });
-          return ffmpeg(stream)
-            .format('mp3')
-            .on('error', (err) => {
-              if (!res.headersSent) {
-                res.status(400).json({ message: err.message || "Conversion failed" });
-              }
-            })
-            .pipe(res, { end: true });
-        } catch (err) {
-          if (!res.headersSent) {
-            res.status(400).json({ message: err instanceof Error ? err.message : "Download failed" });
-          }
-        }
-        return;
+        const stream = await play.stream(url, { quality: 0 }); // Use 0 for highest audio
+        return ffmpeg(stream.stream)
+          .format('mp3')
+          .on('error', (err) => {
+            console.error('FFmpeg error:', err);
+            if (!res.headersSent) {
+              res.status(500).json({ message: "Conversion failed" });
+            }
+          })
+          .pipe(res, { end: true });
       }
       
-      // Default: return info JSON
       res.json({
         success: true,
         data: {
@@ -100,69 +102,8 @@ export async function registerRoutes(
         }
       });
     } catch (err: any) {
-      res.status(400).json({ success: false, message: err.message || "Failed to get info" });
-    }
-  });
-
-  app.get(api.youtube.downloadVideo.path, async (req, res) => {
-    try {
-      const url = req.query.url as string;
-      if (!url) return res.status(400).json({ message: "URL is required" });
-
-      const info = await ytdl.getInfo(url);
-      const filename = `${info.videoDetails.title.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50)}.mp4`;
-      
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      res.setHeader('Content-Type', 'video/mp4');
-
-      const stream = ytdl(url, { quality: 18 });
-      
-      stream.on('error', (err) => {
-        console.error('Stream error:', err);
-        if (!res.headersSent) {
-          res.status(400).json({ message: err.message || "Download failed" });
-        }
-      });
-      
-      stream.pipe(res);
-    } catch (err: any) {
-      console.error('Download video error:', err);
-      res.status(400).json({ message: err.message || "Failed to download" });
-    }
-  });
-
-  app.get(api.youtube.downloadAudio.path, async (req, res) => {
-    try {
-      const url = req.query.url as string;
-      if (!url) return res.status(400).json({ message: "URL is required" });
-
-      const info = await ytdl.getInfo(url);
-      const filename = `${info.videoDetails.title.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50)}.mp3`;
-      
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      res.setHeader('Content-Type', 'audio/mpeg');
-
-      const stream = ytdl(url, { quality: 'highestaudio' });
-
-      stream.on('error', (err) => {
-        console.error('Audio stream error:', err);
-        if (!res.headersSent) {
-          res.status(400).json({ message: err.message || "Download failed" });
-        }
-      });
-      
-      ffmpeg(stream)
-        .format('mp3')
-        .on('error', (err) => {
-          console.error('FFmpeg error:', err);
-          if (!res.headersSent) {
-            res.status(400).json({ message: err.message || "Conversion failed" });
-          }
-        })
-        .pipe(res, { end: true });
-    } catch (err: any) {
-      console.error('Download audio error:', err);
-      res.status(400).json({ message: err.message || "Failed to download" });
+      console.error('YouTube API error:', err);
+      res.status(400).json({ success: false, message: err.message || "Failed to process request" });
     }
   });
 
