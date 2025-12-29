@@ -287,18 +287,21 @@ export async function registerRoutes(
         const userMatch = url.match(/\/@([^\/]+)/);
         const username = userMatch ? userMatch[1] : 'creator';
         
+        // Use a simple gradient placeholder that looks better
+        const thumbnailUrl = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='540' height='960'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%2325F4EE;stop-opacity:1' /%3E%3Cstop offset='100%25' style='stop-color:%23FE2C55;stop-opacity:1' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='540' height='960' fill='url(%23grad)'/%3E%3Ctext x='50%25' y='45%25' font-size='32' font-weight='bold' text-anchor='middle' fill='white' font-family='Arial'%3ETikTok%3C/text%3E%3Ctext x='50%25' y='55%25' font-size='18' text-anchor='middle' fill='white' font-family='Arial'%3E@${username}%3C/text%3E%3C/svg%3E`;
+        
         res.json({
           success: true,
           data: {
             title: `TikTok video by @${username}`,
             videoId: videoId,
             duration: 60,
-            thumbnail: "https://via.placeholder.com/540x960?text=TikTok+Video",
+            thumbnail: thumbnailUrl,
             downloadUrl: {
               video: `${req.protocol}://${req.get('host')}/api/tiktok/info?url=${encodeURIComponent(url)}&type=video`,
               audio: `${req.protocol}://${req.get('host')}/api/tiktok/info?url=${encodeURIComponent(url)}&type=audio`
             },
-            note: "This video info is partially available. Downloads may not work if the video is private or restricted."
+            note: "Video info extracted from URL. TikTok's security may prevent downloads for some videos."
           }
         });
       }
