@@ -100,6 +100,9 @@ export default function Docs() {
       <a href="#base-url" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 rounded hover:bg-secondary transition-colors text-sm">
         Base URL
       </a>
+      <a href="#api-endpoints" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 rounded hover:bg-secondary transition-colors text-sm">
+        API Endpoints
+      </a>
       <a href="#interactive-tester" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 rounded hover:bg-secondary transition-colors text-sm">
         Test API
       </a>
@@ -113,7 +116,7 @@ export default function Docs() {
         <div className="flex items-center justify-between px-4 py-4">
           <h1 className="text-lg font-bold flex items-center gap-2">
             <Download className="w-5 h-5 text-primary" />
-            YouTube Downloader API
+            Video Downloader API
           </h1>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -147,16 +150,16 @@ export default function Docs() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
               </span>
-              YouTube Downloader v1.0
+              Video Downloader v1.0
             </div>
             <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-4 md:mb-6">
-              YouTube <br className="hidden sm:block" />
+              Video & Audio <br className="hidden sm:block" />
               <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
                 Downloader API
               </span>
             </h1>
             <p className="text-base md:text-xl text-muted-foreground leading-relaxed max-w-2xl mb-8">
-              API terbuka untuk download video dan musik dari YouTube dengan mudah. 
+              API terbuka untuk download video dan musik dari YouTube dan TikTok dengan mudah. 
               Dapatkan file MP4, MP3, dan informasi video dalam sekali request.
             </p>
             
@@ -208,6 +211,129 @@ export default function Docs() {
               Semua request API harus dikirim ke base URL ini. API menerima dan mengembalikan JSON response.
               CORS diaktifkan untuk semua origin.
             </p>
+          </section>
+
+          {/* API Endpoints Documentation */}
+          <section id="api-endpoints">
+            <h2 className="text-2xl md:text-3xl font-bold mb-8 flex items-center gap-2 md:gap-3">
+              <Terminal className="w-5 md:w-6 h-5 md:h-6 text-accent flex-shrink-0" />
+              API Endpoints & Curl Examples
+            </h2>
+
+            {/* YouTube Section */}
+            <div className="grid md:grid-cols-2 gap-6 mb-8">
+              <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                  <h3 className="text-lg font-bold">YouTube</h3>
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground mb-2">Get Info</p>
+                    <code className="block bg-muted/30 p-3 rounded text-xs font-mono break-all text-foreground">
+                      {baseUrl}/api/youtube/info?url=VIDEO_URL
+                    </code>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground mb-2">Download MP4</p>
+                    <code className="block bg-muted/30 p-3 rounded text-xs font-mono break-all text-foreground">
+                      {baseUrl}/api/youtube/info?url=VIDEO_URL&type=video
+                    </code>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground mb-2">Download MP3</p>
+                    <code className="block bg-muted/30 p-3 rounded text-xs font-mono break-all text-foreground">
+                      {baseUrl}/api/youtube/info?url=VIDEO_URL&type=audio
+                    </code>
+                  </div>
+                </div>
+                <button
+                  onClick={() => copyToClipboard(`curl "${baseUrl}/api/youtube/info?url=https://www.youtube.com/watch?v=VIDEO_ID"`)}
+                  className="w-full px-3 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded text-sm font-semibold transition-colors"
+                  data-testid="button-copy-youtube-curl"
+                >
+                  {copiedEndpoint === "youtube-curl" ? "Copied!" : "Copy YouTube Curl"}
+                </button>
+              </div>
+
+              {/* TikTok Section */}
+              <div className="bg-card border border-border rounded-lg p-6 space-y-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-blue-400"></div>
+                  <h3 className="text-lg font-bold">TikTok</h3>
+                </div>
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground mb-2">Get Info</p>
+                    <code className="block bg-muted/30 p-3 rounded text-xs font-mono break-all text-foreground">
+                      {baseUrl}/api/tiktok/info?url=VIDEO_URL
+                    </code>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground mb-2">Download MP4</p>
+                    <code className="block bg-muted/30 p-3 rounded text-xs font-mono break-all text-foreground">
+                      {baseUrl}/api/tiktok/info?url=VIDEO_URL&type=video
+                    </code>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground mb-2">Download MP3</p>
+                    <code className="block bg-muted/30 p-3 rounded text-xs font-mono break-all text-foreground">
+                      {baseUrl}/api/tiktok/info?url=VIDEO_URL&type=audio
+                    </code>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    copyToClipboard(`curl "${baseUrl}/api/tiktok/info?url=https://www.tiktok.com/@user/video/VIDEO_ID"`);
+                    setCopiedEndpoint("tiktok-curl");
+                    setTimeout(() => setCopiedEndpoint(null), 2000);
+                  }}
+                  className="w-full px-3 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded text-sm font-semibold transition-colors"
+                  data-testid="button-copy-tiktok-curl"
+                >
+                  {copiedEndpoint === "tiktok-curl" ? "Copied!" : "Copy TikTok Curl"}
+                </button>
+              </div>
+            </div>
+
+            {/* Curl Examples */}
+            <div className="bg-card border border-border rounded-lg p-6">
+              <h3 className="text-lg font-bold mb-4">Complete Curl Examples</h3>
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground mb-2">YouTube - Get Info</p>
+                  <CodeBlock
+                    code={`curl "${baseUrl}/api/youtube/info?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ"`}
+                    label="bash"
+                    language="bash"
+                  />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground mb-2">YouTube - Download MP4</p>
+                  <CodeBlock
+                    code={`curl -O "${baseUrl}/api/youtube/info?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ&type=video"`}
+                    label="bash"
+                    language="bash"
+                  />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground mb-2">TikTok - Get Info</p>
+                  <CodeBlock
+                    code={`curl "${baseUrl}/api/tiktok/info?url=https://www.tiktok.com/@user/video/1234567890"`}
+                    label="bash"
+                    language="bash"
+                  />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground mb-2">TikTok - Download MP3</p>
+                  <CodeBlock
+                    code={`curl -O "${baseUrl}/api/tiktok/info?url=https://www.tiktok.com/@user/video/1234567890&type=audio"`}
+                    label="bash"
+                    language="bash"
+                  />
+                </div>
+              </div>
+            </div>
           </section>
 
           {/* Interactive Tester - Unified */}
