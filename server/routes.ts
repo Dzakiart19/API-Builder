@@ -65,9 +65,10 @@ export async function registerRoutes(
 
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
         res.setHeader('Content-Type', 'audio/mpeg');
+        // Add a small delay or retry logic if needed, but for now just ensure basic stream
         const stream = ytdl(url, { 
           quality: 'highestaudio',
-          agent: undefined // Using default agent
+          filter: 'audioonly'
         });
         return ffmpeg(stream)
           .format('mp3')
