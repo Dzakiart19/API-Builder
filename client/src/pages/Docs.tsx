@@ -32,23 +32,6 @@ export default function Docs() {
     visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
   };
 
-  const endpoints = [
-    {
-      method: "GET" as const,
-      path: "/api/youtube/info?url=https://www.youtube.com/watch?v=VIDEO_ID",
-      description: "Dapatkan informasi video YouTube (title, duration, thumbnail).",
-    },
-    {
-      method: "GET" as const,
-      path: "/api/youtube/download-video?url=https://www.youtube.com/watch?v=VIDEO_ID",
-      description: "Download video YouTube dalam format MP4 dengan kualitas tertinggi.",
-    },
-    {
-      method: "GET" as const,
-      path: "/api/youtube/download-audio?url=https://www.youtube.com/watch?v=VIDEO_ID",
-      description: "Download audio YouTube dalam format MP3 dengan kualitas terbaik.",
-    }
-  ];
 
   const MenuContent = () => (
     <nav className="space-y-2">
@@ -58,17 +41,8 @@ export default function Docs() {
       <a href="#base-url" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 rounded hover:bg-secondary transition-colors text-sm">
         Base URL
       </a>
-      <a href="#endpoints" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 rounded hover:bg-secondary transition-colors text-sm">
-        Endpoints
-      </a>
-      <a href="#endpoint-details" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 rounded hover:bg-secondary transition-colors text-sm">
-        Detail Endpoints
-      </a>
       <a href="#interactive-tester" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 rounded hover:bg-secondary transition-colors text-sm">
         Test API
-      </a>
-      <a href="#examples" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 rounded hover:bg-secondary transition-colors text-sm">
-        Examples
       </a>
     </nav>
   );
@@ -128,9 +102,9 @@ export default function Docs() {
             </p>
             
             <div className="flex flex-col sm:flex-row gap-3">
-              <a href="#endpoints" className="inline-flex items-center justify-center px-6 py-3 rounded-lg font-semibold bg-primary text-primary-foreground shadow-lg hover:shadow-primary/25 hover:bg-primary/90 transition-all duration-200 text-sm md:text-base">
+              <a href="#interactive-tester" className="inline-flex items-center justify-center px-6 py-3 rounded-lg font-semibold bg-primary text-primary-foreground shadow-lg hover:shadow-primary/25 hover:bg-primary/90 transition-all duration-200 text-sm md:text-base">
                 <Terminal className="w-4 md:w-5 h-4 md:h-5 mr-2" />
-                Lihat Endpoints
+                Test API
               </a>
               <a href="#base-url" className="inline-flex items-center justify-center px-6 py-3 rounded-lg font-semibold bg-secondary text-secondary-foreground border border-border/50 hover:bg-secondary/80 transition-all duration-200 text-sm md:text-base">
                 <Server className="w-4 md:w-5 h-4 md:h-5 mr-2" />
@@ -177,147 +151,6 @@ export default function Docs() {
             </p>
           </section>
 
-          {/* Endpoints */}
-          <section id="endpoints">
-            <div className="flex items-center gap-2 md:gap-3 mb-8">
-              <Download className="w-5 md:w-6 h-5 md:h-6 text-accent flex-shrink-0" />
-              <h2 className="text-2xl md:text-3xl font-bold">API Endpoints</h2>
-            </div>
-
-            <p className="text-muted-foreground text-sm md:text-base mb-8">
-              Klik pada setiap endpoint untuk melihat cURL command dan test secara langsung. Semua endpoint mengembalikan response JSON.
-            </p>
-            
-            <div className="space-y-3 md:space-y-4">
-              {endpoints.map((endpoint, idx) => (
-                <CurlTester
-                  key={idx}
-                  method={endpoint.method}
-                  path={endpoint.path}
-                  baseUrl={baseUrl}
-                  description={endpoint.description}
-                />
-              ))}
-            </div>
-          </section>
-
-          {/* Detailed Endpoint Documentation */}
-          <section id="endpoint-details" className="mt-16">
-            <h2 className="text-2xl md:text-3xl font-bold mb-8">Dokumentasi Endpoint Lengkap</h2>
-            
-            <div className="space-y-12">
-              {/* Get Info Endpoint */}
-              <div className="border border-border rounded-lg p-6 bg-card/50">
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                  <span className="px-2 py-1 rounded text-xs font-mono bg-blue-500/20 text-blue-400">GET</span>
-                  /api/youtube/info
-                </h3>
-                
-                <div className="space-y-4">
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground mb-2">Description:</p>
-                    <p className="text-sm">Dapatkan informasi detail tentang video YouTube tanpa men-download.</p>
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground mb-2">Parameters:</p>
-                    <CodeBlock 
-                      language="json" 
-                      label="QUERY"
-                      code={`{
-  "url": "string (required) - YouTube video URL"
-}`} 
-                    />
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground mb-2">Response:</p>
-                    <CodeBlock 
-                      language="json" 
-                      label="JSON"
-                      code={`{
-  "title": "Video Title",
-  "duration": 300,
-  "thumbnail": "https://..."
-}`} 
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Download Video Endpoint */}
-              <div className="border border-border rounded-lg p-6 bg-card/50">
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                  <span className="px-2 py-1 rounded text-xs font-mono bg-blue-500/20 text-blue-400">GET</span>
-                  /api/youtube/download-video
-                </h3>
-                
-                <div className="space-y-4">
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground mb-2">Description:</p>
-                    <p className="text-sm">Download video YouTube dalam format MP4 dengan kualitas tertinggi.</p>
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground mb-2">Parameters:</p>
-                    <CodeBlock 
-                      language="json" 
-                      label="QUERY"
-                      code={`{
-  "url": "string (required) - YouTube video URL"
-}`} 
-                    />
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground mb-2">Response:</p>
-                    <p className="text-sm mb-2">File binary (video/mp4)</p>
-                    <CodeBlock 
-                      language="bash" 
-                      label="BASH"
-                      code={`curl -X GET "${baseUrl}/api/youtube/download-video?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ" -o video.mp4`} 
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Download Audio Endpoint */}
-              <div className="border border-border rounded-lg p-6 bg-card/50">
-                <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                  <span className="px-2 py-1 rounded text-xs font-mono bg-blue-500/20 text-blue-400">GET</span>
-                  /api/youtube/download-audio
-                </h3>
-                
-                <div className="space-y-4">
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground mb-2">Description:</p>
-                    <p className="text-sm">Download audio YouTube dalam format MP3 dengan kualitas terbaik.</p>
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground mb-2">Parameters:</p>
-                    <CodeBlock 
-                      language="json" 
-                      label="QUERY"
-                      code={`{
-  "url": "string (required) - YouTube video URL"
-}`} 
-                    />
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground mb-2">Response:</p>
-                    <p className="text-sm mb-2">File binary (audio/mpeg)</p>
-                    <CodeBlock 
-                      language="bash" 
-                      label="BASH"
-                      code={`curl -X GET "${baseUrl}/api/youtube/download-audio?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ" -o music.mp3`} 
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
 
           {/* Interactive Tester - Get Info */}
           <section id="interactive-tester" className="mt-16">
@@ -699,67 +532,6 @@ export default function Docs() {
             </div>
           </section>
 
-          {/* Examples */}
-          <section id="examples" className="mt-16">
-            <h2 className="text-2xl md:text-3xl font-bold mb-8 flex items-center gap-2 md:gap-3">
-              <Music className="w-5 md:w-6 h-5 md:h-6 text-accent flex-shrink-0" />
-              Contoh Penggunaan
-            </h2>
-            
-            <div className="space-y-6">
-              <div>
-                <p className="text-sm text-muted-foreground mb-2 font-semibold">Contoh 1: Get Video Info (JavaScript/Fetch):</p>
-                <CodeBlock 
-                  language="javascript" 
-                  label="JAVASCRIPT"
-                  code={`fetch('${baseUrl}/api/youtube/info?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ')
-  .then(res => res.json())
-  .then(data => console.log(data))`} 
-                />
-              </div>
-
-              <div>
-                <p className="text-sm text-muted-foreground mb-2 font-semibold">Contoh 2: Download Video (cURL):</p>
-                <CodeBlock 
-                  language="bash" 
-                  label="BASH"
-                  code={`curl -X GET "${baseUrl}/api/youtube/download-video?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ" -o video.mp4`} 
-                />
-              </div>
-
-              <div>
-                <p className="text-sm text-muted-foreground mb-2 font-semibold">Contoh 3: Download Audio (Python):</p>
-                <CodeBlock 
-                  language="python" 
-                  label="PYTHON"
-                  code={`import requests
-
-url = '${baseUrl}/api/youtube/download-audio?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-response = requests.get(url)
-
-with open('music.mp3', 'wb') as f:
-    f.write(response.content)`} 
-                />
-              </div>
-
-              <div>
-                <p className="text-sm text-muted-foreground mb-2 font-semibold">Contoh 4: Download File (Node.js):</p>
-                <CodeBlock 
-                  language="javascript" 
-                  label="JAVASCRIPT"
-                  code={`const https = require('https');
-const fs = require('fs');
-
-const url = '${baseUrl}/api/youtube/download-video?url=https://www.youtube.com/watch?v=dQw4w9WgXcQ';
-const file = fs.createWriteStream('video.mp4');
-
-https.get(url, (response) => {
-  response.pipe(file);
-});`} 
-                />
-              </div>
-            </div>
-          </section>
 
         </div>
       </div>
