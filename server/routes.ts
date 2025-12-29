@@ -5,6 +5,9 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import fs from "fs/promises";
 import path from "path";
+import { db } from "./db";
+import { dramas } from "@shared/schema";
+import { sql } from "drizzle-orm";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -55,47 +58,50 @@ export async function registerRoutes(
 
   // Seed from JSON
   (async () => {
-    const count = await db.select({ count: sql`count(*)` }).from(dramas);
-    if (Number(count[0].count) === 0) {
-      try {
-        const dataPath = path.join(process.cwd(), "attached_assets", "extract-data-2025-12-29_1767010259958.json");
-        const raw = await fs.readFile(dataPath, "utf-8");
-        const data = JSON.parse(raw);
-        
-        for (const cat of data.categories) {
-          for (const drama of cat.dramas) {
-            const dbDrama = await storage.upsertDrama({
-              bookId: drama.bookId,
-              bookName: drama.bookName,
-              coverWap: drama.coverWap,
-              chapterCount: drama.chapterCount,
-              introduction: drama.introduction,
-              playCount: drama.playCount,
-              categoryName: cat.category_name,
-              isVip: cat.category_name === 'VIP',
-              isDubIndo: cat.category_name.includes('Indo')
-            });
+    try {
+      const count = await db.select({ count: sql`count(*)` }).from(dramas);
+      if (Number(count[0].count) === 0) {
+        try {
+          const dataPath = path.join(process.cwd(), "attached_assets", "extract-data-2025-12-29_1767010923148.json");
+          const raw = await fs.readFile(dataPath, "utf-8");
+          const data = JSON.parse(raw);
+          
+          for (const cat of data.categories) {
+            for (const drama of cat.dramas) {
+              const dbDrama = await storage.upsertDrama({
+                bookId: drama.bookId,
+                bookName: drama.bookName,
+                coverWap: drama.coverWap,
+                chapterCount: drama.chapterCount,
+                introduction: drama.introduction,
+                playCount: drama.playCount,
+                categoryName: cat.category_name,
+                isVip: cat.category_name === 'VIP',
+                isDubIndo: cat.category_name.includes('Indo')
+              });
 
-            if (drama.episodes) {
-              for (const ep of drama.episodes) {
-                await storage.upsertEpisode({
-                  dramaId: dbDrama.id,
-                  episodeNumber: ep.episode_number,
-                  episodeTitle: ep.episode_title,
-                  streamUrl: ep.stream_url,
-                  isLocked: ep.is_locked
-                });
+              if (drama.episodes) {
+                for (const ep of drama.episodes) {
+                  await storage.upsertEpisode({
+                    dramaId: dbDrama.id,
+                    episodeNumber: ep.episode_number,
+                    episodeTitle: ep.episode_title,
+                    streamUrl: ep.stream_url,
+                    isLocked: ep.is_locked
+                  });
+                }
               }
             }
           }
+          console.log("Drama data seeded successfully!");
+        } catch (e) {
+          console.error("Seeding failed:", e);
         }
-      } catch (e) {
-        console.error("Seeding failed:", e);
       }
+    } catch (e) {
+      console.error("Checking drama count failed:", e);
     }
   })();
 
   return httpServer;
 }
-import { db } from "./db";
-import { sql } from "drizzle-orm";
