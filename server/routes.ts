@@ -2,9 +2,8 @@ import type { Express } from "express";
 import type { Server } from "http";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import play from "play-dl";
-import ffmpeg from "fluent-ffmpeg";
 import YTDlpWrapModule from "yt-dlp-wrap";
+
 const YTDlpWrap = (YTDlpWrapModule as any).default || YTDlpWrapModule;
 const ytDlp = new YTDlpWrap();
 
@@ -62,27 +61,44 @@ export async function registerRoutes(
         if (type === 'video') {
           res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
           res.setHeader('Content-Type', 'video/mp4');
-          return ytDlp.execStream([
+          const stream = ytDlp.execStream([
             url,
-            "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+            "-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4] / b",
             "--no-check-certificates",
-            "--prefer-free-formats",
-            "--add-header", "User-Agent:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-          ]).pipe(res);
+            "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "--referer", "https://www.youtube.com/",
+            "--force-ipv4",
+            "--no-playlist",
+            "--extractor-args", "youtube:player_client=android,web"
+          ]);
+          stream.on('error', (err: any) => {
+            console.error('yt-dlp video error:', err);
+            if (!res.headersSent) res.status(500).json({ success: false, message: "YouTube blocked the download (403). Try again later." });
+          });
+          return stream.pipe(res);
         }
 
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
         res.setHeader('Content-Type', 'audio/mpeg');
-        return ytDlp.execStream([
+        const stream = ytDlp.execStream([
           url,
-          "-f", "bestaudio",
+          "-f", "ba",
           "--extract-audio",
           "--audio-format", "mp3",
           "--audio-quality", "0",
           "--no-check-certificates",
-          "--add-header", "User-Agent:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "--referer", "https://www.youtube.com/",
+          "--force-ipv4",
+          "--no-playlist",
+          "--extractor-args", "youtube:player_client=android,web",
           "-o", "-"
-        ]).pipe(res);
+        ]);
+        stream.on('error', (err: any) => {
+          console.error('yt-dlp audio error:', err);
+          if (!res.headersSent) res.status(500).json({ success: false, message: "YouTube blocked the download (403). Try again later." });
+        });
+        return stream.pipe(res);
       }
 
       const info: any = await ytDlp.getVideoInfo(url);
@@ -92,7 +108,7 @@ export async function registerRoutes(
           title: info.title,
           videoId: info.id,
           duration: info.duration,
-          thumbnail: info.thumbnail || "",
+          thumbnail: info.thumbnail || (info.thumbnails && info.thumbnails[0]?.url) || "",
           downloadUrl: {
             video: `${req.protocol}://${req.get('host')}/api/youtube/info?url=${encodeURIComponent(url)}&type=video`,
             audio: `${req.protocol}://${req.get('host')}/api/youtube/info?url=${encodeURIComponent(url)}&type=audio`
