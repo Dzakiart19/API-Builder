@@ -66,34 +66,33 @@ export async function registerRoutes(
       const count = await db.select({ count: sql`count(*)` }).from(dramas);
       if (Number(count[0].count) === 0) {
         try {
-          const dataPath = path.join(process.cwd(), "attached_assets", "extract-data-2025-12-29_1767010923148.json");
+          const dataPath = path.join(process.cwd(), "attached_assets", "extract-data-2025-12-29_(1)_1767017546331.json");
           const raw = await fs.readFile(dataPath, "utf-8");
           const data = JSON.parse(raw);
           
-          for (const cat of data.categories) {
-            for (const drama of cat.dramas) {
-              const dbDrama = await storage.upsertDrama({
-                bookId: drama.bookId,
-                bookName: drama.bookName,
-                coverWap: drama.coverWap,
-                chapterCount: drama.chapterCount,
-                introduction: drama.introduction,
-                playCount: drama.playCount,
-                categoryName: cat.category_name,
-                isVip: cat.category_name === 'VIP',
-                isDubIndo: cat.category_name.includes('Indo')
-              });
+          for (const drama of data.dramas) {
+            const dbDrama = await storage.upsertDrama({
+              bookId: `drama_${drama.title.replace(/\s+/g, '_').toLowerCase()}`,
+              bookName: drama.title,
+              coverWap: "",
+              chapterCount: drama.episodes ? drama.episodes.length : 0,
+              introduction: drama.title,
+              playCount: 0,
+              categoryName: 'Latest',
+              isVip: false,
+              isDubIndo: false
+            });
 
-              if (drama.episodes) {
-                for (const ep of drama.episodes) {
-                  await storage.upsertEpisode({
-                    dramaId: dbDrama.id,
-                    episodeNumber: ep.episode_number,
-                    episodeTitle: ep.episode_title,
-                    streamUrl: ep.stream_url,
-                    isLocked: ep.is_locked
-                  });
-                }
+            if (drama.episodes) {
+              for (const ep of drama.episodes) {
+                const streamUrl = ep.mp4_streaming_link && ep.mp4_streaming_link.trim() ? ep.mp4_streaming_link : null;
+                await storage.upsertEpisode({
+                  dramaId: dbDrama.id,
+                  episodeNumber: ep.episode_number,
+                  episodeTitle: `Episode ${ep.episode_number}`,
+                  streamUrl: streamUrl,
+                  isLocked: !streamUrl
+                });
               }
             }
           }
