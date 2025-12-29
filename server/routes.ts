@@ -60,15 +60,39 @@ export async function registerRoutes(
         if (type === 'video') {
           res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
           res.setHeader('Content-Type', 'video/mp4');
-          return ytdl(url, { quality: 'highestvideo', filter: 'audioandvideo' }).pipe(res);
+          return ytdl(url, { 
+            quality: 'highestvideo', 
+            filter: 'audioandvideo',
+            requestOptions: {
+              headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'Accept': '*/*',
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Connection': 'keep-alive',
+              }
+            }
+          }).on('error', (err) => {
+            console.error('ytdl video error:', err);
+            if (!res.headersSent) res.status(500).json({ message: "Download failed" });
+          }).pipe(res);
         }
 
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
         res.setHeader('Content-Type', 'audio/mpeg');
-        // Add a small delay or retry logic if needed, but for now just ensure basic stream
         const stream = ytdl(url, { 
           quality: 'highestaudio',
-          filter: 'audioonly'
+          filter: 'audioonly',
+          requestOptions: {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+              'Accept': '*/*',
+              'Accept-Language': 'en-US,en;q=0.9',
+              'Connection': 'keep-alive',
+            }
+          }
+        }).on('error', (err) => {
+          console.error('ytdl audio error:', err);
+          if (!res.headersSent) res.status(500).json({ message: "Download failed" });
         });
         return ffmpeg(stream)
           .format('mp3')
