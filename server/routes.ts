@@ -4,7 +4,9 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import play from "play-dl";
 import ffmpeg from "fluent-ffmpeg";
-import ytdl from "@distube/ytdl-core";
+import YTDlpWrapModule from "yt-dlp-wrap";
+const YTDlpWrap = (YTDlpWrapModule as any).default || YTDlpWrapModule;
+const ytDlp = new YTDlpWrap();
 
 export async function registerRoutes(
   httpServer: Server,
@@ -53,54 +55,34 @@ export async function registerRoutes(
       } catch (e) {}
 
       if (type === 'video' || type === 'audio') {
-        const info = await ytdl.getInfo(url);
-        const videoTitle = info.videoDetails.title || "video";
+        const info: any = await ytDlp.getVideoInfo(url);
+        const videoTitle = info.title || "video";
         const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
 
         if (type === 'video') {
           res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
           res.setHeader('Content-Type', 'video/mp4');
-          return ytdl(url, { 
-            quality: 'highestvideo', 
-            filter: 'audioandvideo',
-            requestOptions: {
-              headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                'Accept': '*/*',
-                'Accept-Language': 'en-US,en;q=0.9',
-                'Connection': 'keep-alive',
-              }
-            }
-          }).on('error', (err) => {
-            console.error('ytdl video error:', err);
-            if (!res.headersSent) res.status(500).json({ message: "Download failed" });
-          }).pipe(res);
+          return ytDlp.execStream([
+            url,
+            "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+            "--no-check-certificates",
+            "--prefer-free-formats",
+            "--add-header", "User-Agent:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+          ]).pipe(res);
         }
 
         res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
         res.setHeader('Content-Type', 'audio/mpeg');
-        const stream = ytdl(url, { 
-          quality: 'highestaudio',
-          filter: 'audioonly',
-          requestOptions: {
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-              'Accept': '*/*',
-              'Accept-Language': 'en-US,en;q=0.9',
-              'Connection': 'keep-alive',
-            }
-          }
-        }).on('error', (err) => {
-          console.error('ytdl audio error:', err);
-          if (!res.headersSent) res.status(500).json({ message: "Download failed" });
-        });
-        return ffmpeg(stream)
-          .format('mp3')
-          .on('error', (err) => {
-            console.error('FFmpeg error:', err);
-            if (!res.headersSent) res.status(500).json({ message: "Conversion failed" });
-          })
-          .pipe(res, { end: true });
+        return ytDlp.execStream([
+          url,
+          "-f", "bestaudio",
+          "--extract-audio",
+          "--audio-format", "mp3",
+          "--audio-quality", "0",
+          "--no-check-certificates",
+          "--add-header", "User-Agent:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "-o", "-"
+        ]).pipe(res);
       }
 
       const info = await play.video_info(url);
