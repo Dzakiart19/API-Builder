@@ -1,49 +1,38 @@
-import { useMessages, useCreateMessage } from "@/hooks/use-messages";
 import { EndpointCard } from "@/components/EndpointCard";
 import { CodeBlock } from "@/components/CodeBlock";
 import { motion, AnimatePresence } from "framer-motion";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { insertPublicMessageSchema, type InsertPublicMessage } from "@shared/schema";
-import { Terminal, Send, Server, Activity, Database, Clock } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { Terminal, Server, Database, Film, TrendingUp, Search, Copy, Check } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Docs() {
   const [baseUrl, setBaseUrl] = useState("");
-  const { data: messages, isLoading } = useMessages();
-  const createMutation = useCreateMessage();
+  const [copiedEndpoint, setCopiedEndpoint] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     setBaseUrl(window.location.origin);
   }, []);
 
-  const form = useForm<InsertPublicMessage>({
-    resolver: zodResolver(insertPublicMessageSchema),
-    defaultValues: {
-      sender: "",
-      content: "",
+  // Fetch trending dramas for demo
+  const { data: trendingDramas, isLoading } = useQuery({
+    queryKey: ['/api/dramabox/trending'],
+    queryFn: async () => {
+      const response = await fetch(`${baseUrl}/api/dramabox/trending`);
+      return response.json();
     },
+    enabled: !!baseUrl,
   });
 
-  const onSubmit = (data: InsertPublicMessage) => {
-    createMutation.mutate(data, {
-      onSuccess: () => {
-        form.reset();
-        toast({
-          title: "Message Sent",
-          description: "Your message has been broadcast to the public API.",
-        });
-      },
-      onError: (err) => {
-        toast({
-          title: "Error",
-          description: err.message,
-          variant: "destructive",
-        });
-      },
+  const copyToClipboard = (endpoint: string) => {
+    navigator.clipboard.writeText(`${baseUrl}${endpoint}`);
+    setCopiedEndpoint(endpoint);
+    setTimeout(() => setCopiedEndpoint(null), 2000);
+    toast({
+      title: "Copied!",
+      description: "Endpoint URL copied to clipboard",
+      duration: 2000,
     });
   };
 
@@ -51,6 +40,215 @@ export default function Docs() {
     hidden: { opacity: 0, y: 20 },
     visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
   };
+
+  const endpoints = [
+    {
+      method: "GET" as const,
+      path: "/api/dramabox/vip",
+      description: "Ambil list drama VIP yang eksklusif untuk member premium.",
+      exampleResponse: `[
+  {
+    "id": 1,
+    "bookId": "41000109654",
+    "bookName": "The Mafia's Obsession",
+    "chapterCount": 58,
+    "coverWap": "https://...",
+    "introduction": "...",
+    "categoryName": "VIP",
+    "isVip": true,
+    "isDubIndo": false,
+    "createdAt": "2025-12-29T12:24:26.965Z"
+  }
+]`
+    },
+    {
+      method: "GET" as const,
+      path: "/api/dramabox/dubindo",
+      description: "Ambil list drama yang sudah di-dubbing ke bahasa Indonesia.",
+      exampleResponse: `[
+  {
+    "id": 23,
+    "bookId": "41000102609",
+    "bookName": "Hatiku Diretas Virus Cintamu",
+    "chapterCount": 53,
+    "coverWap": "https://...",
+    "introduction": "...",
+    "categoryName": "Dub Indo",
+    "isVip": false,
+    "isDubIndo": true,
+    "createdAt": "2025-12-29T12:24:28.029Z"
+  }
+]`
+    },
+    {
+      method: "GET" as const,
+      path: "/api/dramabox/randomdrama",
+      description: "Dapatkan satu drama secara random untuk rekomendasi segar.",
+      exampleResponse: `{
+  "id": 4,
+  "bookId": "41000100701",
+  "bookName": "Rebel in Devil's Shackle",
+  "chapterCount": 88,
+  "coverWap": "https://...",
+  "introduction": "Sold out by someone in dark web...",
+  "categoryName": "Trending",
+  "isVip": false,
+  "isDubIndo": false,
+  "createdAt": "2025-12-29T12:24:28.248Z"
+}`
+    },
+    {
+      method: "GET" as const,
+      path: "/api/dramabox/foryou",
+      description: "Ambil daftar drama dari kategori 'For You' yang dipersonalisasi.",
+      exampleResponse: `[
+  {
+    "id": 5,
+    "bookId": "41000105195",
+    "bookName": "How I See Through You",
+    "chapterCount": 50,
+    "coverWap": "https://...",
+    "introduction": "An influencer struggling for more followers...",
+    "categoryName": "For You",
+    "isVip": false,
+    "isDubIndo": false,
+    "createdAt": "2025-12-29T12:24:28.474Z"
+  }
+]`
+    },
+    {
+      method: "GET" as const,
+      path: "/api/dramabox/latest",
+      description: "Ambil drama terbaru yang baru saja dirilis.",
+      exampleResponse: `[
+  {
+    "id": 6,
+    "bookId": "41000105010",
+    "bookName": "A Heart Set Free",
+    "chapterCount": 48,
+    "coverWap": "https://...",
+    "introduction": "On the day Cora Irwin is set to marry...",
+    "categoryName": "Latest",
+    "isVip": false,
+    "isDubIndo": false,
+    "createdAt": "2025-12-29T12:24:30.448Z"
+  }
+]`
+    },
+    {
+      method: "GET" as const,
+      path: "/api/dramabox/trending",
+      description: "Ambil drama yang sedang trending dan paling populer sekarang.",
+      exampleResponse: `[
+  {
+    "id": 1,
+    "bookId": "41000109654",
+    "bookName": "The Mafia's Obsession",
+    "chapterCount": 58,
+    "coverWap": "https://thwztvideo.dramaboxdb.com/...",
+    "introduction": "The Mafia's Obsession58Episode...",
+    "categoryName": "Trending",
+    "isVip": false,
+    "isDubIndo": false,
+    "createdAt": "2025-12-29T12:24:26.965Z"
+  }
+]`
+    },
+    {
+      method: "GET" as const,
+      path: "/api/dramabox/populersearch",
+      description: "Dapatkan list pencarian yang paling populer dan sering dicari.",
+      exampleResponse: `[
+  {
+    "id": 1,
+    "bookId": "41000109654",
+    "bookName": "The Mafia's Obsession",
+    "chapterCount": 58,
+    "introduction": "...",
+    "categoryName": "Trending",
+    "isVip": false,
+    "isDubIndo": false
+  }
+]`
+    },
+    {
+      method: "GET" as const,
+      path: "/api/dramabox/search?q=keyword",
+      description: "Cari drama berdasarkan judul atau deskripsi. Query parameter: q (string)",
+      exampleResponse: `[
+  {
+    "id": 1,
+    "bookId": "41000109654",
+    "bookName": "The Mafia's Obsession",
+    "chapterCount": 58,
+    "coverWap": "https://...",
+    "introduction": "The Mafia's Obsession...",
+    "categoryName": "Trending",
+    "isVip": false,
+    "isDubIndo": false,
+    "createdAt": "2025-12-29T12:24:26.965Z"
+  }
+]`
+    },
+    {
+      method: "GET" as const,
+      path: "/api/dramabox/detail?id=bookId",
+      description: "Ambil detail lengkap drama beserta semua episode. Query parameter: id (bookId string)",
+      exampleResponse: `{
+  "id": 1,
+  "bookId": "41000109654",
+  "bookName": "The Mafia's Obsession",
+  "chapterCount": 58,
+  "coverWap": "https://...",
+  "introduction": "...",
+  "categoryName": "Trending",
+  "isVip": false,
+  "isDubIndo": false,
+  "createdAt": "2025-12-29T12:24:26.965Z",
+  "episodes": [
+    {
+      "id": 1,
+      "dramaId": 1,
+      "episodeNumber": 1,
+      "episodeTitle": "Episode 1",
+      "streamUrl": "https://hwztvideo.dramaboxdb.com/...",
+      "isLocked": false
+    },
+    {
+      "id": 2,
+      "dramaId": 1,
+      "episodeNumber": 2,
+      "episodeTitle": "Episode 2",
+      "streamUrl": null,
+      "isLocked": false
+    }
+  ]
+}`
+    },
+    {
+      method: "GET" as const,
+      path: "/api/dramabox/allepisode?dramaId=bookId",
+      description: "Ambil semua episode dari drama tertentu. Query parameter: dramaId (bookId string)",
+      exampleResponse: `[
+  {
+    "id": 1,
+    "dramaId": 1,
+    "episodeNumber": 1,
+    "episodeTitle": "Episode 1",
+    "streamUrl": "https://hwztvideo.dramaboxdb.com/54/8x6/86x0/860x8/86080100014/582905345_3/582905345.720p.narrowv3.mp4?...",
+    "isLocked": false
+  },
+  {
+    "id": 2,
+    "dramaId": 1,
+    "episodeNumber": 2,
+    "episodeTitle": "Episode 2",
+    "streamUrl": null,
+    "isLocked": false
+  }
+]`
+    }
+  ];
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/20">
@@ -68,31 +266,29 @@ export default function Docs() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
               </span>
-              Public API v1.0
+              Dramabox API v1.0
             </div>
-            <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 bg-gradient-to-br from-white via-white/90 to-white/50 bg-clip-text text-transparent">
-              Public Message <br />
-              <span className="text-foreground">API Playground</span>
+            <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6">
+              Dramabox API
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed max-w-2xl mb-10">
-              A blazing fast, open-access API for sending and receiving public messages. 
-              Built for developers to test, integrate, and experiment with real-time data flow.
+              API terbuka untuk mengakses ribuan drama, episode, dan konten streaming. 
+              Dirancang untuk integrasi mudah dengan aplikasi Anda.
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4">
               <a href="#docs" className="inline-flex items-center justify-center px-6 py-3 rounded-lg font-semibold bg-primary text-primary-foreground shadow-lg hover:shadow-primary/25 hover:bg-primary/90 transition-all duration-200">
                 <Terminal className="w-5 h-5 mr-2" />
-                Read Documentation
+                Lihat Dokumentasi
               </a>
               <a href="#demo" className="inline-flex items-center justify-center px-6 py-3 rounded-lg font-semibold bg-secondary text-secondary-foreground border border-border/50 hover:bg-secondary/80 transition-all duration-200">
-                <Activity className="w-5 h-5 mr-2" />
+                <TrendingUp className="w-5 h-5 mr-2" />
                 Live Demo
               </a>
             </div>
           </motion.div>
         </div>
         
-        {/* Decorative background pattern */}
         <div className="absolute inset-0 -z-10 h-full w-full bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px]"></div>
         <div className="absolute left-0 right-0 top-0 -z-10 m-auto h-[310px] w-[310px] rounded-full bg-primary/20 opacity-20 blur-[100px]"></div>
       </div>
@@ -103,71 +299,90 @@ export default function Docs() {
           {/* Main Content (Docs) */}
           <div className="lg:col-span-7 space-y-16" id="docs">
             
-            {/* Introduction */}
+            {/* Base URL */}
             <section>
               <div className="flex items-center gap-3 mb-6">
                 <Server className="w-6 h-6 text-primary" />
                 <h2 className="text-2xl font-bold">Base URL</h2>
               </div>
-              <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-4 font-mono text-sm text-muted-foreground shadow-sm">
+              <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between gap-4 font-mono text-sm text-muted-foreground shadow-sm">
                 <span className="select-all text-foreground">{baseUrl || "https://api.example.com"}</span>
+                <button
+                  onClick={() => copyToClipboard("")}
+                  className="p-2 hover:bg-secondary rounded-md transition-colors"
+                >
+                  {copiedEndpoint === "" ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+                </button>
               </div>
               <p className="mt-4 text-muted-foreground">
-                All API requests should be made to this base URL. The API accepts JSON bodies and returns JSON responses.
-                CORS is enabled for all origins.
+                Semua request API harus dikirim ke base URL ini. API menerima dan mengembalikan JSON response.
+                CORS diaktifkan untuk semua origin.
               </p>
             </section>
 
             {/* Endpoints */}
             <section>
               <div className="flex items-center gap-3 mb-8">
-                <Database className="w-6 h-6 text-accent" />
+                <Film className="w-6 h-6 text-accent" />
                 <h2 className="text-2xl font-bold">Endpoints</h2>
               </div>
               
               <div className="space-y-8">
-                <EndpointCard 
-                  method="GET"
-                  path="/api/public/messages"
-                  description="Retrieve a list of all public messages sorted by creation time."
-                  exampleResponse={`[
-  {
-    "id": 1,
-    "content": "Hello world!",
-    "sender": "Developer",
-    "createdAt": "2023-10-27T10:00:00.000Z"
-  },
-  ...
-]`}
-                />
-
-                <EndpointCard 
-                  method="POST"
-                  path="/api/public/messages"
-                  description="Send a new message to the public feed. Requires a sender name and content."
-                  exampleRequest={`{
-  "sender": "Alice",
-  "content": "Just testing the API!"
-}`}
-                  exampleResponse={`{
-  "id": 42,
-  "content": "Just testing the API!",
-  "sender": "Alice",
-  "createdAt": "2023-10-27T10:05:00.000Z"
-}`}
-                />
+                {endpoints.map((endpoint, idx) => (
+                  <div key={idx}>
+                    <EndpointCard 
+                      method={endpoint.method}
+                      path={endpoint.path}
+                      description={endpoint.description}
+                      exampleResponse={endpoint.exampleResponse}
+                    />
+                    <button
+                      onClick={() => copyToClipboard(endpoint.path.split('?')[0])}
+                      className="mt-3 text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
+                    >
+                      {copiedEndpoint === endpoint.path.split('?')[0] ? (
+                        <><Check className="w-3 h-3 text-green-400" /> Copied</>
+                      ) : (
+                        <><Copy className="w-3 h-3" /> Copy Endpoint</>
+                      )}
+                    </button>
+                  </div>
+                ))}
               </div>
             </section>
 
+            {/* cURL Examples */}
             <section>
-              <h3 className="text-lg font-semibold mb-4 text-foreground">cURL Example</h3>
-              <CodeBlock 
-                language="bash" 
-                label="BASH"
-                code={`curl -X POST ${baseUrl}/api/public/messages \\
-  -H "Content-Type: application/json" \\
-  -d '{"sender": "CLI User", "content": "Hello from terminal!"}'`} 
-              />
+              <h3 className="text-lg font-semibold mb-4 text-foreground">cURL Examples</h3>
+              
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm text-muted-foreground mb-2">Trending Drama:</p>
+                  <CodeBlock 
+                    language="bash" 
+                    label="BASH"
+                    code={`curl -X GET "${baseUrl}/api/dramabox/trending"`} 
+                  />
+                </div>
+
+                <div>
+                  <p className="text-sm text-muted-foreground mb-2">Search Drama:</p>
+                  <CodeBlock 
+                    language="bash" 
+                    label="BASH"
+                    code={`curl -X GET "${baseUrl}/api/dramabox/search?q=mafia"`} 
+                  />
+                </div>
+
+                <div>
+                  <p className="text-sm text-muted-foreground mb-2">Get Drama Detail:</p>
+                  <CodeBlock 
+                    language="bash" 
+                    label="BASH"
+                    code={`curl -X GET "${baseUrl}/api/dramabox/detail?id=41000109654"`} 
+                  />
+                </div>
+              </div>
             </section>
           </div>
 
@@ -175,104 +390,54 @@ export default function Docs() {
           <div className="lg:col-span-5" id="demo">
             <div className="sticky top-8 space-y-6">
               
-              {/* Interactive Form */}
-              <div className="bg-card border border-border rounded-2xl p-6 shadow-xl shadow-black/20">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-bold flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-green-500" />
-                    Live Console
-                  </h3>
-                  <Badge variant="outline" className="font-mono text-xs">POST /messages</Badge>
-                </div>
-
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-muted-foreground">Sender ID</label>
-                    <input
-                      {...form.register("sender")}
-                      className="w-full bg-background/50 border border-border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
-                      placeholder="e.g. anonymous_dev"
-                    />
-                    {form.formState.errors.sender && (
-                      <p className="text-xs text-red-400">{form.formState.errors.sender.message}</p>
-                    )}
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-muted-foreground">Payload</label>
-                    <textarea
-                      {...form.register("content")}
-                      rows={3}
-                      className="w-full bg-background/50 border border-border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all resize-none font-mono"
-                      placeholder='{ "content": "..." }'
-                    />
-                    {form.formState.errors.content && (
-                      <p className="text-xs text-red-400">{form.formState.errors.content.message}</p>
-                    )}
-                  </div>
-
-                  <button
-                    disabled={createMutation.isPending}
-                    className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-white font-semibold py-2.5 rounded-lg shadow-lg shadow-primary/20 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {createMutation.isPending ? (
-                      <span className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        <Send className="w-4 h-4" />
-                        Execute Request
-                      </>
-                    )}
-                  </button>
-                </form>
-              </div>
-
-              {/* Live Feed */}
+              {/* Trending Drama Demo */}
               <div className="bg-card border border-border rounded-2xl p-6 shadow-xl shadow-black/20 overflow-hidden flex flex-col max-h-[600px]">
                 <div className="flex items-center justify-between mb-6 flex-shrink-0">
                   <h3 className="text-lg font-bold flex items-center gap-2">
-                    <Terminal className="w-5 h-5 text-accent" />
-                    Response Stream
+                    <TrendingUp className="w-5 h-5 text-accent" />
+                    Trending Sekarang
                   </h3>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="relative flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
                     </span>
-                    Live Polling
+                    Live
                   </div>
                 </div>
 
                 <div className="space-y-4 overflow-y-auto pr-2 custom-scrollbar flex-1">
                   {isLoading ? (
                     <div className="text-center py-10 text-muted-foreground animate-pulse">
-                      Connecting to stream...
+                      Loading dramas...
                     </div>
-                  ) : messages?.length === 0 ? (
+                  ) : !trendingDramas || trendingDramas.length === 0 ? (
                     <div className="text-center py-10 text-muted-foreground border border-dashed border-border rounded-lg">
-                      No messages yet. Send the first one!
+                      Tidak ada data drama
                     </div>
                   ) : (
                     <AnimatePresence initial={false}>
-                      {messages?.map((msg) => (
+                      {trendingDramas?.slice(0, 5).map((drama: any, idx: number) => (
                         <motion.div
-                          key={msg.id}
+                          key={drama.id}
                           initial={{ opacity: 0, x: -20 }}
                           animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, scale: 0.9 }}
+                          transition={{ delay: idx * 0.1 }}
                           className="bg-background/50 border border-border p-4 rounded-lg group hover:border-primary/30 transition-colors"
                         >
                           <div className="flex justify-between items-start mb-2">
                             <span className="font-mono text-xs text-accent bg-accent/10 px-2 py-0.5 rounded border border-accent/20">
-                              @{msg.sender}
+                              #{drama.id}
                             </span>
-                            <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                              <Clock className="w-3 h-3" />
-                              {msg.createdAt && formatDistanceToNow(new Date(msg.createdAt), { addSuffix: true })}
+                            <span className="text-xs text-muted-foreground">
+                              {drama.chapterCount} episodes
                             </span>
                           </div>
-                          <p className="text-sm font-mono text-foreground/90 break-all">
-                            {msg.content}
+                          <p className="text-sm font-semibold text-foreground/90 break-all mb-1">
+                            {drama.bookName}
+                          </p>
+                          <p className="text-xs text-muted-foreground line-clamp-2">
+                            {drama.introduction?.substring(0, 100)}...
                           </p>
                         </motion.div>
                       ))}
@@ -281,21 +446,22 @@ export default function Docs() {
                 </div>
               </div>
 
+              {/* Quick Stats */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-card border border-border rounded-xl p-4 shadow-md">
+                  <div className="text-2xl font-bold text-primary">10+</div>
+                  <p className="text-xs text-muted-foreground mt-1">Endpoints</p>
+                </div>
+                <div className="bg-card border border-border rounded-xl p-4 shadow-md">
+                  <div className="text-2xl font-bold text-accent">∞</div>
+                  <p className="text-xs text-muted-foreground mt-1">Drama Access</p>
+                </div>
+              </div>
+
             </div>
           </div>
         </div>
       </div>
     </div>
-  );
-}
-
-// Utility component for Badge if not using standard UI lib
-function Badge({ children, variant, className = "" }: { children: React.ReactNode, variant?: "outline", className?: string }) {
-  return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-      variant === "outline" ? "border border-border text-muted-foreground" : "bg-primary text-primary-foreground"
-    } ${className}`}>
-      {children}
-    </span>
   );
 }
