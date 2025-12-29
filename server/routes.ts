@@ -63,13 +63,13 @@ export async function registerRoutes(
           res.setHeader('Content-Type', 'video/mp4');
           const stream = ytDlp.execStream([
             url,
-            "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+            "-f", "bestvideo[ext=mp4][height<=1080]+bestaudio[ext=m4a]/best[ext=mp4]/best",
             "--no-check-certificates",
-            "--user-agent", "com.google.ios.youtube/19.29.1 (iPhone16,2; iOS 17.5.1; en_US)",
+            "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
             "--referer", "https://www.youtube.com/",
             "--force-ipv4",
             "--no-playlist",
-            "--extractor-args", "youtube:player_client=ios,mweb"
+            "--extractor-args", "youtube:player_client=web_embedded,web"
           ]);
           stream.on('error', (err: any) => {
             console.error('yt-dlp video error:', err);
@@ -87,11 +87,11 @@ export async function registerRoutes(
           "--audio-format", "mp3",
           "--audio-quality", "0",
           "--no-check-certificates",
-          "--user-agent", "com.google.ios.youtube/19.29.1 (iPhone16,2; iOS 17.5.1; en_US)",
+          "--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
           "--referer", "https://www.youtube.com/",
           "--force-ipv4",
           "--no-playlist",
-          "--extractor-args", "youtube:player_client=ios,mweb",
+          "--extractor-args", "youtube:player_client=web_embedded,web",
           "-o", "-"
         ]);
         stream.on('error', (err: any) => {
