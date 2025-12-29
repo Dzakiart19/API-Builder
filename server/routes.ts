@@ -62,13 +62,27 @@ export async function registerRoutes(
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.setHeader('Content-Type', 'video/mp4');
 
-      const stream = ytdl(url, { quality: 'highest' });
-      stream.pipe(res);
-      
-      stream.on('error', (err) => {
-        res.status(400).json({ message: err.message || "Download failed" });
-      });
+      try {
+        const stream = ytdl(url, { 
+          quality: 'highest',
+          filter: 'videoandaudio'
+        });
+        
+        stream.on('error', (err) => {
+          console.error('Stream error:', err);
+          if (!res.headersSent) {
+            res.status(400).json({ message: err.message || "Download failed" });
+          }
+        });
+        
+        stream.pipe(res);
+      } catch (streamErr: any) {
+        if (!res.headersSent) {
+          res.status(400).json({ message: streamErr.message || "Stream creation failed" });
+        }
+      }
     } catch (err: any) {
+      console.error('Download video error:', err);
       res.status(400).json({ message: err.message || "Failed to download" });
     }
   });
@@ -84,15 +98,40 @@ export async function registerRoutes(
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.setHeader('Content-Type', 'audio/mpeg');
 
-      const stream = ytdl(url, { quality: 'highestaudio' });
-      
-      ffmpeg(stream)
-        .format('mp3')
-        .on('error', (err) => {
-          res.status(400).json({ message: err.message || "Conversion failed" });
-        })
-        .pipe(res, { end: true });
+      try {
+        const stream = ytdl(url, { 
+          quality: 'highestaudio',
+          filter: 'audioonly'
+        });
+
+        stream.on('error', (err) => {
+          console.error('Audio stream error:', err);
+          if (!res.headersSent) {
+            res.status(400).json({ message: err.message || "Download failed" });
+          }
+        });
+        
+        ffmpeg(stream)
+          .format('mp3')
+          .audioCodec('libmp3lame')
+          .audioBitrate(192)
+          .on('error', (err) => {
+            console.error('FFmpeg error:', err);
+            if (!res.headersSent) {
+              res.status(400).json({ message: err.message || "Conversion failed" });
+            }
+          })
+          .on('end', () => {
+            console.log('FFmpeg conversion finished');
+          })
+          .pipe(res, { end: true });
+      } catch (streamErr: any) {
+        if (!res.headersSent) {
+          res.status(400).json({ message: streamErr.message || "Stream creation failed" });
+        }
+      }
     } catch (err: any) {
+      console.error('Download audio error:', err);
       res.status(400).json({ message: err.message || "Failed to download" });
     }
   });
