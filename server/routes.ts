@@ -5,12 +5,52 @@ import { z } from "zod";
 import YTDlpWrapModule from "yt-dlp-wrap";
 import path from "path";
 import fs from "fs";
+import https from "https";
+import http from "http";
 
 const YTDlpWrap = (YTDlpWrapModule as any).default || YTDlpWrapModule;
 
 // Path to store the yt-dlp binary
 const ytDlpPath = path.join(process.cwd(), "yt-dlp");
 let ytDlp: InstanceType<typeof YTDlpWrap>;
+
+// Resolve TikTok short URLs by following redirects
+async function resolveTikTokUrl(shortUrl: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const urlObj = new URL(shortUrl);
+    const protocol = urlObj.protocol === 'https:' ? https : http;
+    
+    const request = protocol.get(shortUrl, { 
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      },
+      followRedirects: false,
+      maxRedirects: 0 
+    }, (response) => {
+      if (response.statusCode === 301 || response.statusCode === 302) {
+        const location = response.headers.location;
+        if (location) {
+          resolve(location);
+        } else {
+          resolve(shortUrl);
+        }
+      } else {
+        resolve(shortUrl);
+      }
+      response.on('data', () => {}); // Consume response data
+    });
+    
+    request.on('error', () => {
+      // If resolution fails, return original URL
+      resolve(shortUrl);
+    });
+    
+    request.setTimeout(5000, () => {
+      request.destroy();
+      resolve(shortUrl);
+    });
+  });
+}
 
 // Initialize yt-dlp with the latest version
 async function initYtDlp() {
@@ -174,10 +214,10 @@ export async function registerRoutes(
       let url = rawUrl;
       try {
         const urlObj = new URL(rawUrl);
-        // Handle TikTok short URLs by adding the full hostname
+        // Handle TikTok short URLs by resolving redirects
         if (urlObj.hostname === 'vt.tiktok.com' || urlObj.hostname === 'www.vt.tiktok.com') {
-          // Short TikTok URLs need the www prefix and the path should follow
-          url = `https://www.tiktok.com${urlObj.pathname}`;
+          // Resolve the short URL by following the redirect
+          url = await resolveTikTokUrl(rawUrl);
         } else if (urlObj.hostname.includes('tiktok.com')) {
           url = rawUrl;
         }
