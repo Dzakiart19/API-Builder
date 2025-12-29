@@ -16,6 +16,7 @@ export default function Docs() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [downloadingType, setDownloadingType] = useState<"video" | "audio" | null>(null);
+  const [downloadStatus, setDownloadStatus] = useState<{ status: string; type: string } | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -64,6 +65,7 @@ export default function Docs() {
       return;
     }
     setDownloadingType(type);
+    setDownloadStatus({ status: "ok", type });
     try {
       // Use direct window.open or a hidden anchor with direct URL to avoid blob issues and potential URL parsing errors in frontend
       const downloadUrl = `/api/youtube/info?url=${encodeURIComponent(testUrl)}&type=${type}`;
@@ -73,12 +75,15 @@ export default function Docs() {
         title: "Memulai Unduhan",
         description: `Sedang menyiapkan file ${type === 'video' ? 'MP4' : 'MP3'}...`,
       });
+      
+      setTimeout(() => setDownloadStatus(null), 5000);
     } catch (err) {
       toast({
         title: "Error",
         description: err instanceof Error ? err.message : "Download gagal",
         variant: "destructive"
       });
+      setDownloadStatus(null);
     } finally {
       setDownloadingType(null);
     }
@@ -326,6 +331,26 @@ export default function Docs() {
                             </div>
                           )}
                         </div>
+                      )}
+
+                      {/* Download Status Response */}
+                      {downloadStatus && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="flex gap-3 p-4 rounded-lg bg-green-500/10 border border-green-500/20"
+                          data-testid="download-status-response"
+                        >
+                          <div className="flex items-start gap-3 w-full">
+                            <Loader className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5 animate-spin" />
+                            <div className="flex-1">
+                              <p className="text-sm font-semibold text-green-600 dark:text-green-400 mb-1">Status: OK</p>
+                              <p className="text-sm text-green-600 dark:text-green-400">
+                                Sedang menyiapkan file {downloadStatus.type === 'video' ? 'MP4' : 'MP3'}...
+                              </p>
+                            </div>
+                          </div>
+                        </motion.div>
                       )}
 
                       {/* Download Buttons */}
