@@ -38,16 +38,62 @@ export async function registerRoutes(
   app.get(api.youtube.info.path, async (req, res) => {
     try {
       const url = req.query.url as string;
+      const type = req.query.type as string; // 'info', 'video', 'audio'
+      
       if (!url) return res.status(400).json({ message: "URL is required" });
       
       const info = await ytdl.getInfo(url);
+      const videoTitle = info.videoDetails.title;
+      const filename = videoTitle.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 50);
+      
+      // If requesting download, stream the file
+      if (type === 'video') {
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp4"`);
+        res.setHeader('Content-Type', 'video/mp4');
+        const stream = ytdl(url, { quality: 18 });
+        stream.on('error', (err) => {
+          if (!res.headersSent) {
+            res.status(400).json({ message: err.message || "Download failed" });
+          }
+        });
+        return stream.pipe(res);
+      }
+      
+      if (type === 'audio') {
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}.mp3"`);
+        res.setHeader('Content-Type', 'audio/mpeg');
+        const stream = ytdl(url, { quality: 'highestaudio' });
+        stream.on('error', (err) => {
+          if (!res.headersSent) {
+            res.status(400).json({ message: err.message || "Download failed" });
+          }
+        });
+        return ffmpeg(stream)
+          .format('mp3')
+          .on('error', (err) => {
+            if (!res.headersSent) {
+              res.status(400).json({ message: err.message || "Conversion failed" });
+            }
+          })
+          .pipe(res, { end: true });
+      }
+      
+      // Default: return info JSON
       res.json({
-        title: info.videoDetails.title,
-        duration: parseInt(info.videoDetails.lengthSeconds),
-        thumbnail: info.videoDetails.thumbnail?.thumbnails?.[0]?.url || ""
+        success: true,
+        data: {
+          title: videoTitle,
+          duration: parseInt(info.videoDetails.lengthSeconds),
+          thumbnail: info.videoDetails.thumbnail?.thumbnails?.[0]?.url || "",
+          videoId: info.videoDetails.videoId,
+          downloadUrl: {
+            video: `${req.protocol}://${req.get('host')}/api/youtube/info?url=${encodeURIComponent(url)}&type=video`,
+            audio: `${req.protocol}://${req.get('host')}/api/youtube/info?url=${encodeURIComponent(url)}&type=audio`
+          }
+        }
       });
     } catch (err: any) {
-      res.status(400).json({ message: err.message || "Failed to get info" });
+      res.status(400).json({ success: false, message: err.message || "Failed to get info" });
     }
   });
 

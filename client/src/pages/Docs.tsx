@@ -209,10 +209,9 @@ export default function Docs() {
                         setTestResults(prev => ({ 
                           ...prev, 
                           info: {
-                            data,
+                            data: data.data || data,
                             status: response.status,
-                            time: Math.round(endTime - startTime),
-                            headers: Object.fromEntries(response.headers.entries())
+                            time: Math.round(endTime - startTime)
                           }
                         }));
                         setError(prev => ({ ...prev, info: "" }));
@@ -318,7 +317,7 @@ export default function Docs() {
                       setLoading("video");
                       const startTime = performance.now();
                       try {
-                        const response = await fetch(`/api/youtube/download-video?url=${encodeURIComponent(testUrl)}`);
+                        const response = await fetch(`/api/youtube/info?url=${encodeURIComponent(testUrl)}&type=video`);
                         const endTime = performance.now();
                         if (!response.ok) throw new Error("Failed to download");
                         
@@ -446,7 +445,7 @@ export default function Docs() {
                       setLoading("audio");
                       const startTime = performance.now();
                       try {
-                        const response = await fetch(`/api/youtube/download-audio?url=${encodeURIComponent(testUrl)}`);
+                        const response = await fetch(`/api/youtube/info?url=${encodeURIComponent(testUrl)}&type=audio`);
                         const endTime = performance.now();
                         if (!response.ok) throw new Error("Failed to download");
                         
