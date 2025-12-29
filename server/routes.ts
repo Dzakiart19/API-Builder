@@ -54,8 +54,6 @@ const tiktokArgs = [
   "--no-playlist",
   "--no-warnings",
   "--ignore-errors",
-  "-H", "Accept-Language: en-US,en;q=0.9",
-  "-H", "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
 ];
 
 export async function registerRoutes(
